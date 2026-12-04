@@ -1,0 +1,83 @@
+{ "frames": [
+   {
+    "filename": "mdw_logo 0.aseprite",
+    "frame": { "x": 0, "y": 0, "w": 1424, "h": 272 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 1424, "h": 272 },
+    "sourceSize": { "w": 1424, "h": 272 },
+    "duration": 200
+   },
+   {
+    "filename": "mdw_logo 1.aseprite",
+    "frame": { "x": 1424, "y": 0, "w": 1424, "h": 272 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 1424, "h": 272 },
+    "sourceSize": { "w": 1424, "h": 272 },
+    "duration": 200
+   },
+   {
+    "filename": "mdw_logo 2.aseprite",
+    "frame": { "x": 2848, "y": 0, "w": 1424, "h": 272 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 1424, "h": 272 },
+    "sourceSize": { "w": 1424, "h": 272 },
+    "duration": 200
+   },
+   {
+    "filename": "mdw_logo 3.aseprite",
+    "frame": { "x": 4272, "y": 0, "w": 1424, "h": 272 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 1424, "h": 272 },
+    "sourceSize": { "w": 1424, "h": 272 },
+    "duration": 200
+   },
+   {
+    "filename": "mdw_logo 4.aseprite",
+    "frame": { "x": 5696, "y": 0, "w": 1424, "h": 272 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 1424, "h": 272 },
+    "sourceSize": { "w": 1424, "h": 272 },
+    "duration": 200
+   },
+   {
+    "filename": "mdw_logo 5.aseprite",
+    "frame": { "x": 7120, "y": 0, "w": 1424, "h": 272 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 1424, "h": 272 },
+    "sourceSize": { "w": 1424, "h": 272 },
+    "duration": 200
+   },
+   {
+    "filename": "mdw_logo 6.aseprite",
+    "frame": { "x": 8544, "y": 0, "w": 1424, "h": 272 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 1424, "h": 272 },
+    "sourceSize": { "w": 1424, "h": 272 },
+    "duration": 200
+   },
+   {
+    "filename": "mdw_logo 7.aseprite",
+    "frame": { "x": 9968, "y": 0, "w": 1424, "h": 272 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 1424, "h": 272 },
+    "sourceSize": { "w": 1424, "h": 272 },
+    "duration": 200
+   }
+ ],
+ "meta": {
+  "app": "https://www.aseprite.org/",
+  "version": "1.3.18.6-x64",
+  "image": "intro_mdw_logo.png",
+  "format": "RGBA8888",
+  "size": { "w": 11392, "h": 272 },
+  "scale": "1"
+ }
+}

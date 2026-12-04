@@ -4,92 +4,921 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Metronome Desk Wizard</title>
-<meta name="description" content="A cozy sandbox game with a whole music studio inside. Cable up your gear, write a song, mix it, master it, export it. Coming to Steam.">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="A music studio you can play with. Music making, made cozy: write, mix and master real songs, no lessons needed. Coming soon to Steam.">
 <meta property="og:title" content="Metronome Desk Wizard">
-<meta property="og:description" content="A cozy sandbox game with a whole music studio inside. Coming to Steam.">
-<meta property="og:image" content="https://mdwsoft.com/img/share.png">
+<meta property="og:description" content="A music studio you can play with. Music making, made cozy: write, mix and master real songs, no lessons needed. Coming soon to Steam.">
+<meta property="og:type" content="website">
 <meta property="og:url" content="https://mdwsoft.com/">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="img/icon.png">
-<link rel="stylesheet" href="style.css">
-<!-- Google Analytics -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-FFEEJQ1ZT6"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-FFEEJQ1ZT6');
-</script>
-</head>
-<body>
+<style>
+/* DRAFT N: draft M dressed in the game's own light interface. The art in img/ui/ is exported from the game at
+   1x and shown at 3x (--u), the size the game's own cursor uses. ?intro shows the prompt again, ?skip skips it. */
+@font-face { font-family: "m6x11"; src: url("fonts/m6x11plus.ttf"); }
+@font-face { font-family: "m5x7"; src: url("fonts/m5x7.ttf"); }
+@font-face { font-family: "m3x6"; src: url("fonts/m3x6.ttf"); }
+:root { --u: 3px; --bg: #d8dde3; --stripe1: #d7dde0; --stripe2: #cfd5d7; --ink: #1c3768; --text: #171c24; --dim: #4d5560; --btn: #b0c2d0; --edge: #8997a2;
+    --lcd: #a3c2c0; --gold: #e6a51a; --gold2: #9c6f08; --bench: #563f2b; --night: #0d1120; --beat: 0; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 32px/0.8 "m5x7", monospace; -webkit-font-smoothing: none; overflow-x: hidden; }
+body.locked { overflow: hidden; }
+/* THE GAME'S HAND. With a mouse it is DRAWN (#hand follows the pointer and shows the pressed frame on a click), because
+   swapping the browser's own cursor picture on a click made the whole page jump. Without a mouse nothing is drawn. */
+html, body, a, button, .tab { cursor: url("img/cursor_idle.png") 21 0, auto; }
+html.hand, html.hand * { cursor: none !important; user-select: none; -webkit-user-select: none; }
+#hand { position: fixed; left: 0; top: 0; z-index: 1000; width: 51px; height: 57px; margin: 0 0 0 -21px; pointer-events: none; display: none;
+    background: url("img/cursor_idle.png") no-repeat; image-rendering: pixelated; will-change: transform; }
+html.hand #hand.seen { display: block; }
+#hand.press { background-image: url("img/cursor_click.png"); }
+#hand.grab { background-image: url("img/cursor_grab.png"); }
+img { display: block; image-rendering: pixelated; max-width: 100%; -webkit-user-drag: none; user-select: none; }
+a { color: inherit; }
+h1, h2, h3 { font-family: "m6x11", monospace; font-weight: normal; margin: 0; line-height: 0.9; }
+p { margin: 0; }
+button { font: inherit; color: inherit; }
+.px { image-rendering: pixelated; }
 
-<header class="hero">
-  <img class="logo" src="img/logo.png" alt="Metronome Desk Wizard" width="1420" height="272">
-  <p class="pitch">A cozy sandbox game with a whole music studio inside.</p>
-  <div class="cta">
-    <!-- When the Steam page is live: put its link in href, change the text to "Wishlist on Steam", remove class "off". -->
-    <a class="btn big off" href="#" aria-disabled="true">Coming to Steam</a>
+/* THE HOUSE BUTTON (UIKit.draw_button): a flat fill, an outline 22% darker, pixel corners, capitals in m3x6 */
+.hbtn { display: inline-flex; align-items: center; gap: calc(var(--u) * 2); height: calc(var(--u) * 13); padding: 0 calc(var(--u) * 5) calc(var(--u) * 1);
+    background: var(--btn); border: var(--u) solid var(--edge); color: var(--text); font: 48px/1 "m3x6", monospace; text-transform: uppercase; text-decoration: none; white-space: nowrap;
+    clip-path: polygon(var(--u) 0, calc(100% - var(--u)) 0, calc(100% - var(--u)) var(--u), 100% var(--u), 100% calc(100% - var(--u)), calc(100% - var(--u)) calc(100% - var(--u)), calc(100% - var(--u)) 100%, var(--u) 100%, var(--u) calc(100% - var(--u)), 0 calc(100% - var(--u)), 0 var(--u), var(--u) var(--u)); }
+.hbtn:hover { background: #c3d1dc; }
+.hbtn.gold { background: var(--gold); border-color: var(--gold2); color: #1a1405; }
+.hbtn.gold:hover { background: #f2b938; }
+/* THE TWO BIG STEAM BUTTONS: filled with the export screen's rainbow fluid (song_export.gd `_draw_bar`), drawn on a canvas */
+.hbtn.steam { position: relative; isolation: isolate; background: #171c24; border-color: #000; color: #fff; text-shadow: var(--u) var(--u) 0 #171c24; overflow: hidden; }
+.hbtn.steam:hover { background: #171c24; }
+.hbtn.steam canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; image-rendering: pixelated; }
+.hbtn.big { height: calc(var(--u) * 19); padding: 0 calc(var(--u) * 9) calc(var(--u) * 1); font-size: 64px; font-family: "m6x11", monospace; text-transform: none; font-size: 48px; }
+.hbtn.big.steam { font-family: "m5x7", monospace; font-size: 48px; }
+
+/* THE GAME'S WINDOW (upgrade_menu_9slice): a title bar with a rule under it */
+.win { position: relative; border-style: solid; border-width: calc(var(--u) * 17) calc(var(--u) * 3) calc(var(--u) * 3); border-image: url("img/ui/panel.png") 17 3 3 3 fill / calc(var(--u) * 17) calc(var(--u) * 3) calc(var(--u) * 3) stretch;
+    image-rendering: pixelated; filter: drop-shadow(calc(var(--u) * 4) calc(var(--u) * 4) 0 rgba(20, 24, 34, .35)); }
+.win > .cap { position: absolute; left: calc(var(--u) * 3); right: calc(var(--u) * 2); top: calc(var(--u) * -16); height: calc(var(--u) * 13); display: flex; align-items: center; justify-content: space-between;
+    font: 48px/1 "m3x6", monospace; text-transform: uppercase; color: var(--dim); }
+.x { width: calc(var(--u) * 9); height: calc(var(--u) * 9); background: url("img/ui/close.png") 0 0 / 200% 100%; image-rendering: pixelated; border: 0; padding: 0; }
+.x:hover { background-position: 100% 0; }
+/* the plain box (toastPopup_9slice) and the bench-screen frame */
+.box { border-style: solid; border-width: calc(var(--u) * 3); border-image: url("img/ui/box.png") 3 fill / calc(var(--u) * 3) stretch; image-rendering: pixelated; }
+.stripes { background: var(--stripe1); }
+/* THE CRT, over the whole screen: faint scan lines and darker corners. Nothing in it takes a click. ?nocrt turns it off. */
+#crt { position: fixed; inset: 0; z-index: 900; pointer-events: none;
+    background: repeating-linear-gradient(rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, .05) 2px 4px), radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 70%, rgba(0, 0, 0, .10) 100%); }
+html.nocrt #crt { display: none; }
+
+/* ---------- the gate ---------- */
+#gate { position: fixed; inset: 0; z-index: 100; background: #000; display: flex; align-items: center; justify-content: center; padding: 24px; }
+#gate.gone { display: none; }
+#power { display: none; position: fixed; inset: 0; z-index: 950; pointer-events: none; }
+#power i { position: absolute; left: 0; right: 0; background: #000; }
+#power i:first-child { top: 0; } #power i + i { bottom: 0; }
+#power b { position: absolute; background: #e6fff2; }
+#gate.fade { animation: gateout .6s steps(6, end) forwards; }
+@keyframes gateout { to { opacity: 0; } }
+/* the sound prompt: the game's window at 2x, in the game's own label colours; drag it by its title bar */
+.ask { --u: 2px; width: 330px; max-width: 100%; filter: drop-shadow(10px 10px 0 rgba(255, 255, 255, .13)); }
+.ask > .cap { font-size: 32px; touch-action: none; }
+.ask .body { padding: 14px 12px 12px; text-align: center; }
+.ask h2 { font: 32px/0.8 "m5x7", monospace; color: #323943; }
+.ask p { font: 32px/1 "m3x6", monospace; color: #5d626a; margin-top: 2px; }
+.ask .row { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+.ask .hbtn { font-size: 32px; }
+.card { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; }
+.card.on { display: flex; animation: cardin .5s steps(5, end); }
+.card.out { animation: cardout .4s steps(4, end) forwards; }
+@keyframes cardin { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cardout { to { opacity: 0; } }
+.sprite { background-repeat: no-repeat; background-size: auto 100%; image-rendering: pixelated; }
+#mellow { width: 492px; height: 260px; background-image: url("img/intro_mellowStudio_logo.png"); }
+#mdw { width: 712px; height: 136px; background-image: url("img/intro_mdw_logo.png"); }
+.skip { position: absolute; bottom: 28px; left: 0; right: 0; text-align: center; color: #6a6a6a; display: none; }
+#gate.playing .skip { display: block; }
+
+/* ---------- the top bar: the game's own, stripes and all, at 2x so it stays slim ---------- */
+.bar { --u: 2px; position: fixed; top: 0; left: 0; right: 0; z-index: 50; height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+    border-bottom: 2px solid #000; }
+.bar .left { display: flex; align-items: center; gap: 22px; }
+.bar .name { display: flex; align-items: center; gap: 8px; font: 32px/0.8 "m5x7", monospace; color: var(--ink); text-decoration: none; padding-bottom: 2px; }
+.metro { width: 22px; height: 22px; background: url("img/ui/header_icon.png") 0 0 / 800% 100%; image-rendering: pixelated; animation: metro 2s steps(8, end) infinite; }
+@keyframes metro { to { background-position: -176px 0; } }
+.bar nav { display: flex; gap: 20px; position: absolute; left: 50%; transform: translateX(-50%); }
+.bar nav a { font: 32px/1 "m3x6", monospace; color: var(--dim); text-decoration: none; padding-bottom: 2px; }
+.bar nav a:hover { color: var(--text); }
+.bar .right { display: flex; align-items: center; gap: 6px; }
+.bar .hbtn { font-size: 32px; }
+.eq { display: flex; align-items: flex-end; gap: 2px; height: 14px; }
+.eq i { width: 2px; height: 2px; background: #14302f; }
+/* the top bar's little music player: play / pause, a screen with the meter and the song's name, next */
+.deckbar { display: flex; align-items: center; gap: 4px; }
+.hbtn.icb { padding: 0 8px; }
+.icb .ic { display: block; }
+.icb .pa, .icb.playing .pl { display: none; }
+.icb.playing .pa { display: block; }
+.lcd.mini { align-items: center; justify-content: flex-start; gap: 8px; height: 26px; width: 250px; padding: 0 8px 2px; border-width: 2px; font-size: 32px; overflow: hidden; white-space: nowrap; }
+
+/* ---------- hero ---------- */
+.hero { position: relative; height: 100vh; min-height: 620px; overflow: hidden; background: #2a1f14; }
+.reel { position: absolute; inset: -4%; background: url("img/app/bench@2x.png") 0 30% / 2600px auto; image-rendering: pixelated; animation: pan 70s linear infinite alternate; }
+@keyframes pan { from { background-position: 0 20%; } to { background-position: 100% 64%; } }
+.hero video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero .dim { position: absolute; inset: 0; background: rgba(0, 0, 0, .66); }
+.hero .over { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; padding: 48px 24px 0; }
+.hero .logo { height: 80px; width: auto; image-rendering: auto; transform: scale(calc(1 + var(--beat) * .018)); }
+.hero h1 { font-family: "m5x7", monospace; font-size: 96px; line-height: 0.7; margin-top: 0; max-width: 20em; }
+.hero h1 em { font-style: normal; color: var(--gold); }
+.hero .sub { margin: 22px auto 0; max-width: 17em; color: #d0d0d0; }
+.hero .hbtn { margin-top: 30px; }
+.down { position: absolute; bottom: 26px; left: 0; right: 0; text-align: center; color: #b4b4b4; animation: bob 1s steps(2, end) infinite alternate; }
+@keyframes bob { to { transform: translateY(8px); } }
+
+.rise { opacity: 0; transform: translateY(32px); }
+.rise.in { opacity: 1; transform: none; transition: opacity .4s steps(4, end), transform .4s steps(4, end); transition-delay: var(--d, 0s); }
+
+/* ---------- the studio: tabs under the headline; the words on the left, the picture on the right ---------- */
+.studio { padding: 100px 5vw 0; }
+.head { text-align: center; }
+.kicker { font: 48px/1 "m3x6", monospace; text-transform: uppercase; color: var(--dim); }
+.head h2 { font: 64px/0.8 "m5x7", monospace; color: var(--ink); margin-top: 2px; }
+.head .lede { color: var(--dim); max-width: 30em; margin: 10px auto 0; }
+/* the tabs stand ON the box: its top edge is the line under them */
+.roomwrap { --u: 2px; width: min(100%, 1400px); margin: 30px auto 0; }
+.rooms { padding: 26px 28px 30px; filter: drop-shadow(8px 8px 0 rgba(20, 24, 34, .3)); }
+.tabrow { position: relative; z-index: 1; display: flex; justify-content: center; align-items: flex-end; gap: calc(var(--u) * 2); margin-bottom: calc(var(--u) * -1); }
+.tab { height: calc(var(--u) * 22); border: 0; padding: 0; background: no-repeat 0 0 / 100% 100%; image-rendering: pixelated; }
+.tab span { position: absolute; left: -9999px; }
+#t0 { width: calc(var(--u) * 66); background-image: url("img/ui/tab_workbench_off.png"); }
+#t0:hover { background-image: url("img/ui/tab_workbench_off_hover.png"); }
+#t0.on { background-image: url("img/ui/tab_workbench_on.png"); }
+#t1 { width: calc(var(--u) * 56); background-image: url("img/ui/tab_recorder_off.png"); }
+#t1:hover { background-image: url("img/ui/tab_recorder_off_hover.png"); }
+#t1.on { background-image: url("img/ui/tab_recorder_on.png"); }
+#t2 { width: calc(var(--u) * 67); background-image: url("img/ui/tab_sampleLab_off.png"); }
+#t2:hover { background-image: url("img/ui/tab_sampleLab_off_hover.png"); }
+#t2.on { background-image: url("img/ui/tab_sampleLab_on.png"); }
+/* one row shape for the whole page: words left, picture right */
+.split { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr); gap: 4vw; align-items: center; width: min(100%, 1400px); margin: 44px auto 0; }
+/* inside a room: the headline on the left, its line on the right, and the picture the full width under them */
+.roomhead { margin-bottom: 22px; }
+.roomhead h3 { font: 64px/0.8 "m5x7", monospace; color: var(--ink); }
+.roomhead p { color: var(--dim); max-width: 75%; margin-top: 8px; }
+.split h3 { font: 64px/0.8 "m5x7", monospace; color: var(--ink); }
+.split p { color: var(--dim); margin-top: 10px; max-width: 18em; }
+.stage { position: relative; aspect-ratio: 3182 / 1646; background: #000; border: var(--u) solid var(--edge); border-radius: 8px; overflow: hidden; }
+.stage img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: auto; visibility: hidden; }
+.stage img.on { visibility: visible; }
+
+/* ---------- the gear: three short sections, each with one machine on a piece of bench ---------- */
+.gear { padding: 100px 5vw 0; }
+.gear .split { margin-top: 0; padding: 50px 0; grid-template-columns: 1fr 1.25fr; width: min(100%, 1320px); }
+.gear .split:nth-child(even) { grid-template-columns: 1.25fr 1fr; }
+.gear .split:first-child { border-top: 0; padding-top: 0; }
+.gear .split:last-child { padding-bottom: 0; }
+.gear .split:nth-child(even) .words { order: 2; }
+.onbench { min-height: 380px; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.mach { position: relative; display: inline-block; }
+/* THE MOVING PARTS: frames taken from the game (sim/site_anim), holding only the pixels that differ from the still under
+   them (pad lamps, step lights, screens, readouts), 80 frames in a 10 x 8 sheet, stepped by the script at 20 a second. */
+.onbench .mach.x4 img, .onbench .mach.x4 .live { zoom: 4; }
+.live { position: absolute; left: 0; top: 0; zoom: 3; background-repeat: no-repeat; image-rendering: pixelated; pointer-events: none; }
+/* THE MANUAL'S RED PEN (net_browser.gd `_pen` / `_pen_ring`): the wide font leaned and climbing a little, and a wobbly ring
+   whose end overshoots its start, one art pixel thick. */
+.ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ring polyline { fill: none; stroke: #b8343c; stroke-width: 1; shape-rendering: crispEdges; }
+.pen { position: absolute; white-space: nowrap; color: #b8343c; font: 32px/0.8 "m5x7", monospace; transform-origin: 0 0; transform: rotate(-2deg) skewX(-12.4deg); pointer-events: none; }
+.onbench img { width: auto; max-width: none; zoom: 3; filter: drop-shadow(3px 3px 0 rgba(40, 48, 62, .5)) drop-shadow(0 0 5px rgba(40, 48, 62, .3)); }
+
+/* ---------- stickers from the game's sticker book: ONE PILE along the bottom of the last section, behind the window,
+   cut off by the footer. Art px x 4, tilted, overlapping; they rise from behind the footer one after another when the section arrives. ---------- */
+.end .mid { position: relative; overflow: hidden; }
+.end .getwin { z-index: 2; }
+.pile { position: absolute; left: 0; right: 0; bottom: 0; height: 0; z-index: 1; pointer-events: none; }
+/* each sticker is stored at 4x and drawn SMOOTH: a turned picture sampled to the nearest pixel has ragged, uneven steps */
+.stk { position: absolute; image-rendering: auto; transform: translateY(420px) rotate(calc(var(--r) * -1)); transition: transform .6s cubic-bezier(.2, .9, .3, 1.3) var(--w); }
+.pile.in .stk { transform: translateY(0) rotate(var(--r)); }
+@media (max-width: 700px) { .stk { zoom: .5; } }
+
+/* ---------- six short cards ---------- */
+.more { padding: 100px 5vw 130px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; width: min(100%, 1200px); margin: 30px auto 0; }
+.cardx { padding: 14px 18px 18px; filter: drop-shadow(8px 8px 0 rgba(20, 24, 34, .3)); }
+.cardx:hover { border-image-source: url("img/ui/box_blue.png"); }
+.kicker.cat { position: relative; display: inline-flex; align-items: center; gap: 10px; box-sizing: border-box; height: 42px; padding: 0 20px 1px 18px; margin-bottom: 12px; font-size: 32px; color: #000; isolation: isolate; }
+/* a pixel pill, fully round ends, in the game's TYPE colour (Tips.kind_colors: the hover plate's Instrument / Generator / Effect line); all three are light, so the ink is black */
+.kicker.cat::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--pc); clip-path: polygon(12px 0px, 12px 3px, 9px 3px, 9px 6px, 6px 6px, 6px 9px, 3px 9px, 3px 12px, 0px 12px, 0px 15px, 0px 15px, 0px 18px, 0px 18px, 0px 21px, 0px 21px, 0px 24px, 0px 24px, 0px 27px, 0px 27px, 0px 30px, 3px 30px, 3px 33px, 6px 33px, 6px 36px, 9px 36px, 9px 39px, 12px 39px, 12px 42px, calc(100% - 12px) 42px, calc(100% - 12px) 39px, calc(100% - 9px) 39px, calc(100% - 9px) 36px, calc(100% - 6px) 36px, calc(100% - 6px) 33px, calc(100% - 3px) 33px, calc(100% - 3px) 30px, calc(100% - 0px) 30px, calc(100% - 0px) 27px, calc(100% - 0px) 27px, calc(100% - 0px) 24px, calc(100% - 0px) 24px, calc(100% - 0px) 21px, calc(100% - 0px) 21px, calc(100% - 0px) 18px, calc(100% - 0px) 18px, calc(100% - 0px) 15px, calc(100% - 0px) 15px, calc(100% - 0px) 12px, calc(100% - 3px) 12px, calc(100% - 3px) 9px, calc(100% - 6px) 9px, calc(100% - 6px) 6px, calc(100% - 9px) 6px, calc(100% - 9px) 3px, calc(100% - 12px) 3px, calc(100% - 12px) 0px); }
+.kicker.cat img { image-rendering: pixelated; margin-top: 1px; filter: brightness(0); }
+.cardx .kicker { font-size: 32px; }
+.cardx h3 { font: 48px/0.8 "m5x7", monospace; color: var(--ink); margin-top: 4px; }
+.cardx p { color: var(--dim); margin-top: 8px; }
+
+/* ---------- made in the game: the page's own song in a game window ---------- */
+.made { position: relative; padding: 130px 5vw 130px; margin-top: 0; background: #0a0d1a; border-top: var(--u) solid #000; border-bottom: var(--u) solid #000; overflow: hidden; }
+/* the game's own moving workspace, drawn by the same maths (see the script): half size, shown at 2x like the bench */
+#viz { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.made .split { position: relative; grid-template-columns: minmax(260px, 1fr) minmax(0, 1.2fr); margin-top: 0; }
+.made .kicker { color: #c9b9d6; }
+.made .split h3 { color: #fff; }
+.made .split p { color: #d9d0e0; }
+.made .hbtn.viz { margin-top: 22px; }
+.player .body { padding: 18px 16px 16px; }
+.plist { display: grid; gap: 4px; margin-bottom: 12px; }
+.song { text-align: left; font: 48px/1 "m3x6", monospace; text-transform: uppercase; color: var(--dim); background: none; border: var(--u) solid transparent; padding: 0 10px 6px; }
+.song:hover { color: var(--text); }
+.song.on { color: var(--text); background: #c9d3dc; border-color: var(--edge); }
+.lcd { display: flex; justify-content: space-between; gap: 16px; background: var(--lcd); border: var(--u) solid #6f8f8e; color: #14302f; font: 48px/1 "m3x6", monospace; text-transform: uppercase; padding: 4px 12px 8px; }
+.seek { position: relative; height: calc(var(--u) * 6); margin-top: 12px; background: #b9c2cc; border: var(--u) solid var(--edge); }
+.seek i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--ink); }
+.player .row { display: flex; justify-content: center; margin-top: 14px; }
+
+/* ---------- questions ---------- */
+.faq { padding: 100px 5vw 0; }
+.faq, .end .mid { background: #573f2b url("img/ui/desk_cork.png") 0 0 / 1024px 1024px; image-rendering: pixelated; }
+/* the bench's own grounds (bench_grain.gdshader modes 0 and 1, rendered to a tile by the same maths), shown at 2x like the bench */
+html.blueprint .faq, html.blueprint .end .mid { background-color: #1c2942; background-image: url("img/ui/desk_blueprint.png"); }
+.faq .kicker { color: #e2d6c8; }
+.faq .head h2 { color: #fff; }
+.qs { width: min(100%, 900px); margin: 30px auto 0; display: grid; gap: 10px; }
+.qs details { padding: 8px 16px 10px; }
+.qs summary { list-style: none; font: 48px/0.8 "m5x7", monospace; color: var(--ink); display: flex; justify-content: space-between; }
+.qs summary::-webkit-details-marker { display: none; }
+.qs summary::after { content: "+"; color: var(--dim); }
+.qs details[open] summary::after { content: "-"; }
+.qs p { color: var(--dim); margin: 6px 0 4px; }
+
+/* ---------- Deck, standing in the corner: hover him and he offers the way back up ---------- */
+#deck { position: fixed; right: 14px; bottom: 0px; z-index: 40; width: 130px; height: 130px; border: 0; padding: 0; background: url("img/deck_idle.png") 0 0 / auto 100% no-repeat; image-rendering: pixelated;
+    transform: translateY(150px); transition: transform .3s steps(5, end); }
+#deck.up { transform: none; }
+#deck .say { position: absolute; right: 70px; bottom: 104px; white-space: nowrap; color: #e9e2f0; font: 32px/0.8 "m5x7", monospace; padding: 2px 10px 6px;
+    border-style: solid; border-width: 8px 8px 14px; border-image: url("img/ui/speech.png") 4 4 7 4 fill / 8px 8px 14px stretch; image-rendering: pixelated; display: none; }
+#deck:hover .say, #deck:focus-visible .say { display: block; }
+
+/* ---------- the end ---------- */
+.end { min-height: 70vh; display: flex; flex-direction: column; }
+.end .mid { flex: 1; display: flex; align-items: center; justify-content: center; padding: 10px 24px 330px; }
+.getwin { width: 720px; max-width: 100%; margin-top: 70px; }
+.getwin .body { padding: 34px 24px 30px; text-align: center; }
+.getwin h2 { font: 96px/0.9 "m5x7", monospace; color: var(--ink); }
+.getwin p { color: var(--dim); margin-top: 6px; }
+.perch { position: absolute; width: 130px; right: 26px; bottom: 100%; margin-bottom: calc(var(--u) * -4); pointer-events: none; transform: translateY(calc(var(--beat) * -6px)); }
+.getwin .hbtn { margin-top: 24px; }
+.soc { position: relative; display: flex; background: none !important; --c: #323943; align-items: center; justify-content: center; width: 60px; height: 60px; background: #323943; color: #fff; }
+.soc::before { content: ""; position: absolute; inset: 0; background: var(--c); clip-path: polygon(21px 0px, 21px 3px, 15px 3px, 15px 6px, 9px 6px, 9px 9px, 6px 9px, 6px 12px, 6px 12px, 6px 15px, 3px 15px, 3px 18px, 3px 18px, 3px 21px, 0px 21px, 0px 24px, 0px 24px, 0px 27px, 0px 27px, 0px 30px, 0px 30px, 0px 33px, 0px 33px, 0px 36px, 0px 36px, 0px 39px, 3px 39px, 3px 42px, 3px 42px, 3px 45px, 6px 45px, 6px 48px, 6px 48px, 6px 51px, 9px 51px, 9px 54px, 15px 54px, 15px 57px, 21px 57px, 21px 60px, 39px 60px, 39px 57px, 45px 57px, 45px 54px, 51px 54px, 51px 51px, 54px 51px, 54px 48px, 54px 48px, 54px 45px, 57px 45px, 57px 42px, 57px 42px, 57px 39px, 60px 39px, 60px 36px, 60px 36px, 60px 33px, 60px 33px, 60px 30px, 60px 30px, 60px 27px, 60px 27px, 60px 24px, 60px 24px, 60px 21px, 57px 21px, 57px 18px, 57px 18px, 57px 15px, 54px 15px, 54px 12px, 54px 12px, 54px 9px, 51px 9px, 51px 6px, 45px 6px, 45px 3px, 39px 3px, 39px 0px); }
+.soc svg { position: relative; }
+.soc:hover { --c: #0c87d4; }
+.soc .say, .bi .say { position: absolute; left: 50%; bottom: 66px; transform: translateX(-100%); white-space: nowrap; color: #e9e2f0; font: 32px/0.8 "m5x7", monospace; padding: 2px 10px 6px;
+    border-style: solid; border-width: 8px 8px 14px; border-image: url("img/ui/speech.png") 4 4 7 4 fill / 8px 8px 14px stretch; image-rendering: pixelated; display: none; pointer-events: none; }
+.soc:hover .say, .soc:focus-visible .say, .bi:hover .say { display: block; }
+/* THE BUBBLE, DRAWN (speech.png's own shape: its grey outline, its see-through black fill, its tail bottom right) as two
+   cut-out layers, not as a nine-slice picture: a see-through nine-slice shows faint seams between its pieces whenever the
+   bubble lands on a part pixel, which is the faint square that showed round the words. */
+#deck .say, .soc .say, .bi .say { border: 0; border-image: none; padding: 10px 18px 20px; isolation: isolate; }
+#deck .say::before, .soc .say::before, .bi .say::before, #deck .say::after, .soc .say::after, .bi .say::after { content: ""; position: absolute; inset: 0; z-index: -1; }
+#deck .say::before, .soc .say::before, .bi .say::before { background: #7c7c7c; clip-path: polygon(evenodd, 2px 10px, 2px 8px, 2px 8px, 2px 6px, 4px 6px, 4px 4px, 6px 4px, 6px 2px, 10px 2px, 10px 0px, calc(100% - 10px) 0px, calc(100% - 10px) 2px, calc(100% - 6px) 2px, calc(100% - 6px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 6px, calc(100% - 2px) 6px, calc(100% - 2px) 8px, calc(100% - 2px) 8px, calc(100% - 2px) 10px, calc(100% - 0px) 10px, calc(100% - 0px) calc(100% - 0px), calc(100% - 4px) calc(100% - 0px), calc(100% - 4px) calc(100% - 2px), calc(100% - 6px) calc(100% - 2px), calc(100% - 6px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) calc(100% - 6px), calc(100% - 10px) calc(100% - 6px), calc(100% - 10px) calc(100% - 8px), 10px calc(100% - 8px), 10px calc(100% - 10px), 6px calc(100% - 10px), 6px calc(100% - 12px), 4px calc(100% - 12px), 4px calc(100% - 14px), 2px calc(100% - 14px), 2px calc(100% - 16px), 2px calc(100% - 16px), 2px calc(100% - 18px), 0px calc(100% - 18px), 2px 10px, 2px 12px, 2px 10px, 4px 10px, 4px 8px, 4px 8px, 4px 6px, 6px 6px, 6px 4px, 10px 4px, 10px 2px, calc(100% - 10px) 2px, calc(100% - 10px) 4px, calc(100% - 6px) 4px, calc(100% - 6px) 6px, calc(100% - 4px) 6px, calc(100% - 4px) 8px, calc(100% - 4px) 8px, calc(100% - 4px) 10px, calc(100% - 2px) 10px, calc(100% - 2px) 12px, calc(100% - 2px) 12px, calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) calc(100% - 4px), calc(100% - 6px) calc(100% - 4px), calc(100% - 6px) calc(100% - 6px), calc(100% - 8px) calc(100% - 6px), calc(100% - 8px) calc(100% - 8px), calc(100% - 10px) calc(100% - 8px), calc(100% - 10px) calc(100% - 10px), 10px calc(100% - 10px), 10px calc(100% - 12px), 6px calc(100% - 12px), 6px calc(100% - 14px), 4px calc(100% - 14px), 4px calc(100% - 16px), 4px calc(100% - 16px), 4px calc(100% - 18px), 2px calc(100% - 18px), 2px calc(100% - 20px), 2px calc(100% - 20px), 2px 12px, 2px 10px); }
+#deck .say::after, .soc .say::after, .bi .say::after { background: rgba(0, 0, 0, .73); clip-path: polygon(2px 12px, 2px 10px, 4px 10px, 4px 8px, 4px 8px, 4px 6px, 6px 6px, 6px 4px, 10px 4px, 10px 2px, calc(100% - 10px) 2px, calc(100% - 10px) 4px, calc(100% - 6px) 4px, calc(100% - 6px) 6px, calc(100% - 4px) 6px, calc(100% - 4px) 8px, calc(100% - 4px) 8px, calc(100% - 4px) 10px, calc(100% - 2px) 10px, calc(100% - 2px) 12px, calc(100% - 2px) 12px, calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) calc(100% - 4px), calc(100% - 6px) calc(100% - 4px), calc(100% - 6px) calc(100% - 6px), calc(100% - 8px) calc(100% - 6px), calc(100% - 8px) calc(100% - 8px), calc(100% - 10px) calc(100% - 8px), calc(100% - 10px) calc(100% - 10px), 10px calc(100% - 10px), 10px calc(100% - 12px), 6px calc(100% - 12px), 6px calc(100% - 14px), 4px calc(100% - 14px), 4px calc(100% - 16px), 4px calc(100% - 16px), 4px calc(100% - 18px), 2px calc(100% - 18px), 2px calc(100% - 20px), 2px calc(100% - 20px)); }
+
+/* THE BELT: every bench icon in the game, drifting left for ever (the row is written twice and slides one copy's width);
+   it stops under the pointer, and an icon's name pops up in Deck's bubble, its tail on the icon. */
+.belt { margin: 110px -5vw 0; overflow-x: clip; overflow-y: visible; }
+.belt .run { display: flex; width: max-content; animation: belt 90s linear infinite; }
+.belt:hover .run { animation-play-state: paused; }
+@keyframes belt { to { transform: translateX(-50%); } }
+.bi { position: relative; flex: none; padding: 0 14px; }
+.bi img { width: 96px; height: 96px; image-rendering: pixelated; filter: drop-shadow(3px 3px 0 rgba(40, 48, 62, .35)); }
+.bi .say { bottom: 100px; z-index: 5; }
+@media (prefers-reduced-motion: reduce) { .belt .run { animation: none; } }
+.links { margin-top: 26px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+footer { border-top: var(--u) solid #000; padding: 22px 24px 28px; color: var(--dim); text-align: center; font: 32px/1 "m3x6", monospace; text-transform: uppercase; }
+.mellow { width: 246px; height: 130px; margin: 6px auto 10px; background: url("img/studio_ink_anim.png") 0 0 / 600% 100%; image-rendering: pixelated; animation: mellow 1.5s steps(6, end) infinite; }
+@keyframes mellow { to { background-position: -1476px 0; } }
+footer .cr { display: inline-flex; align-items: center; gap: 8px; }
+footer .copy { margin-top: 3px; }
+footer img { width: 246px; height: 130px; margin: 6px auto 10px; }   /* the load screen's logo at exactly half: 2 whole px per art px */
+
+@media (max-width: 900px) {
+    :root { --u: 2px; }
+    .hbtn, .bar nav a, .kicker, .app .say, .count span, .win > .cap { font-size: 32px; }
+    .bar .name { font-size: 32px; }
+    .bar .name span, .bar nav, .app .say { display: none; }
+    .lcd.mini { display: none; }
+    .hero h1 { font-size: 32px; }
+    .hbtn.big { font-size: 32px; }
+    .studio { padding: 70px 12px 30px; } .gear { padding: 30px 12px; } .made, .faq, .more { padding: 30px 12px; } .cards { grid-template-columns: 1fr; } .lcd, .qs summary, .song { font-size: 32px; }
+    .split, .gear .split { grid-template-columns: 1fr; gap: 18px; } .split h3 { font-size: 48px; }
+    .onbench { min-height: 0; } .onbench img, .onbench .live, .onbench .mach.x4 img, .onbench .mach.x4 .live { zoom: 1; } .pen { display: none; } .gear .split:nth-child(even) .words { order: 0; } .rooms { padding: 16px 10px 16px; } .roomhead h3 { font-size: 48px; } .roomhead p { max-width: none; }
+    #deck { width: 98px; height: 98px; }
+    .head h2 { font-size: 48px; }
+    .count { width: 150px; } .count b { font-size: 96px; }
+    .getwin h2 { font-size: 64px; }
+    #mdw { width: 356px; height: 68px; } #mellow { width: 246px; height: 130px; }
+
+}
+@media (prefers-reduced-motion: reduce) { .reel, .belt, .down, .metro, .mellow { animation: none; } }
+</style>
+<link rel="preload" as="image" href="img/ui/box_blue.png">
+</head>
+<body class="locked">
+
+<div id="gate">
+  <div class="win ask" id="ask">
+    <div class="cap"><span>Sound</span><button class="x" id="no2" aria-label="No sound"></button></div>
+    <div class="body">
+      <h2>Turn the sound on?</h2><p>This page is better with sound.</p>
+      <div class="row">
+        <button class="hbtn gold" id="yes">Sound on</button>
+        <button class="hbtn" id="no">No sound</button>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="card1"><div class="sprite" id="mellow"></div></div>
+  <div class="card" id="card2"><div class="sprite" id="mdw"></div></div>
+  <div class="skip">click to skip</div>
+</div>
+
+<header class="bar stripes" id="bar">
+  <div class="left">
+    <a class="name" href="#"><i class="metro"></i><span>Metronome Desk Wizard</span></a>
+    <nav><a href="#studio">Studio</a><a href="#gear">Gear</a><a href="#made">Music</a><a href="#faq">Questions</a></nav>
+  </div>
+  <div class="right">
+    <div class="deckbar"><button class="hbtn icb" id="snd" aria-label="Play or pause the music"><svg class="ic pl" viewBox="0 0 5 7" width="10" height="14" shape-rendering="crispEdges" fill="currentColor"><rect x="0" y="0" width="2" height="7"/><rect x="2" y="1" width="1" height="5"/><rect x="3" y="2" width="1" height="3"/><rect x="4" y="3" width="1" height="1"/></svg><svg class="ic pa" viewBox="0 0 5 7" width="10" height="14" shape-rendering="crispEdges" fill="currentColor"><rect x="0" y="0" width="2" height="7"/><rect x="3" y="0" width="2" height="7"/></svg></button><div class="lcd mini"><span class="eq" id="eq"><i></i><i></i><i></i><i></i><i></i></span><span id="sndt">Metronome Title Song</span></div><button class="hbtn icb" id="next" aria-label="Next song"><svg class="ic " viewBox="0 0 7 7" width="14" height="14" shape-rendering="crispEdges" fill="currentColor"><rect x="0" y="0" width="1" height="7"/><rect x="1" y="1" width="1" height="5"/><rect x="2" y="2" width="1" height="3"/><rect x="3" y="3" width="1" height="1"/><rect x="5" y="0" width="2" height="7"/></svg></button></div>
+    <a class="hbtn gold" href="#get">Wishlist on Steam</a>
   </div>
 </header>
 
-<main class="window">
-  <div class="titlebar">
-    <span>mdwsoft.com</span>
-    <span class="dots"><i></i><i></i><i></i></span>
+<section class="hero">
+  <div class="reel"></div>
+  <!-- When the clip exists: <video autoplay muted loop playsinline src="img/hero.mp4"></video> and delete .reel -->
+  <div class="dim"></div>
+  <div class="over">
+    <h1>A <em>music studio</em><br>you can play with.</h1>
+    <p class="sub">Music making, made cozy. Write, mix and master real songs, no lessons needed.</p>
+    <a class="hbtn gold big steam" href="#get">Wishlist on Steam</a>
   </div>
+  <div class="down">scroll</div>
+</section>
 
-  <section class="page">
-    <h1>Welcome to your desk.</h1>
-    <p>
-      Metronome Desk Wizard is a music studio you play like a game. Pull gear out of the drawer,
-      cable it together and start tapping in a beat. Everything stays in key, so it sounds good
-      from the first note. When the song is done, export it as a real audio file.
-    </p>
-
-    <figure class="shot wide">
-      <img src="img/tip_bench.png" alt="A drum machine, a synth and a keyboard cabled into a seven channel mixer" loading="lazy">
-    </figure>
-
-    <h2>What is on the desk</h2>
-    <ul class="list">
-      <li><b>Machines.</b> Drum machines, keyboards, a sampler and a vocoder, each with its own faceplate.</li>
-      <li><b>Sound boxes.</b> A shelf of little synths, from chiptune and acid to tape and tavern strings.</li>
-      <li><b>Effects.</b> Twenty boxes you drop onto a cable: echo, reverb, tape, phaser, stutter and more.</li>
-      <li><b>A mixer.</b> Seven channels with faders, tone, pan and width.</li>
-      <li><b>A recorder.</b> Arrange your scenes into a full song, with transitions and tempo changes.</li>
-      <li><b>A sample lab.</b> Record your voice or chop up a disc, then play it on the pads.</li>
-      <li><b>A mastering desk.</b> Tune the mix, pick a loudness and save the finished song.</li>
-    </ul>
-
-    <div class="shots">
-      <figure class="shot"><img src="img/seq_editor.png" alt="The sequencer, with notes drawn on a grid" loading="lazy"><figcaption>Write</figcaption></figure>
-      <figure class="shot"><img src="img/tip_fx.png" alt="Effect boxes on the bench" loading="lazy"><figcaption>Shape</figcaption></figure>
-      <figure class="shot"><img src="img/tip_mixer.png" alt="The mixer" loading="lazy"><figcaption>Mix</figcaption></figure>
-      <figure class="shot"><img src="img/fin_master.png" alt="The Master screen, showing a finished song" loading="lazy"><figcaption>Master</figcaption></figure>
+<section class="studio" id="studio">
+  
+  <div class="head rise">
+    <div class="kicker">The studio</div>
+    <h2>From first beat to finished song</h2>
+    <p class="lede">Three rooms take you there. Build it on the Workbench, arrange it in the Recorder, and make your own sounds in the Sample Lab.</p>
+  </div>
+  <div class="roomwrap rise" style="--d: .1s" id="rooms">
+  <div class="tabrow" id="tabs">
+    <button class="tab on" id="t0"><span>Workbench</span></button>
+    <button class="tab" id="t1"><span>Recorder</span></button>
+    <button class="tab" id="t2"><span>Sample Lab</span></button>
+  </div>
+  <div class="box rooms">
+  <div class="room">
+    <div class="roomhead"><h3 id="vname"></h3><p id="vtext"></p></div>
+    <div class="stage" id="stage">
+      <img class="on" src="img/app/write_in.png" srcset="img/app/write_in.png 1591w, img/app/write_in@2x.png 3182w" sizes="(min-width: 1500px) 1340px, 90vw" alt="The Workbench">
+      <img src="img/app/arrange_in.png" srcset="img/app/arrange_in.png 1591w, img/app/arrange_in@2x.png 3182w" sizes="(min-width: 1500px) 1340px, 90vw" alt="The Recorder">
+      <img src="img/app/lab_in.png" srcset="img/app/lab_in.png 1591w, img/app/lab_in@2x.png 3182w" sizes="(min-width: 1500px) 1340px, 90vw" alt="The Sample Lab">
     </div>
+  </div>
+  </div>
+  </div>
+</section>
 
-    <h2>No lessons needed</h2>
-    <p>
-      There is no score and no wrong answer. Pick a key and a scale, and every note you place fits.
-      A built-in manual explains each machine when you want to know more.
-    </p>
+<section class="gear" id="gear">
+  <div class="split rise">
+    <div class="words"><div class="kicker cat" style="--pc: #f2a859"><img src="img/ui/cat_instrument.png" alt="" style="width:18px;height:18px">Instruments</div><h3>Every note fits</h3><p>7 machines you play: drum machines, keyboards, strings, mallets and a sampler. Pick a key and a scale, and every note you place stays in tune.</p></div>
+    <div class="onbench"><div class="mach"><img src="img/gear/drummachine_now.png" alt="A drum machine playing"><i class="live" data-w="226" data-h="166" style="width:226px;height:166px;background-image:url(img/gear/drummachine_live.png)"></i><svg class="ring" viewBox="0 0 226 166" aria-hidden="true"><polyline points="36.6,131.2 39.1,133.9 40.1,137.0 42.1,140.1 41.0,143.3 37.7,145.9 35.1,148.8 30.3,150.2 25.4,151.2 20.3,151.2 15.1,151.0 10.3,149.6 6.4,147.3 4.0,144.3 2.2,141.2 1.2,137.9 2.0,134.4 5.7,131.8 9.2,129.4 13.4,127.5 18.3,125.9 23.9,125.2 29.3,126.3 33.6,128.5 37.7,130.6 41.1,133.3 43.5,136.6 44.3,140.2"/><polyline points="200.7,42.4 211.7,45.9 219.1,50.0 221.2,54.5 220.4,59.2 206.4,62.7 194.5,66.2 177.8,68.6 160.0,71.0 139.4,70.7 120.0,69.5 102.8,67.2 85.4,64.7 72.4,60.9 68.0,56.2 68.7,51.5 71.7,46.8 79.1,42.3 94.8,39.0 111.7,36.2 132.2,35.3 152.8,34.6 174.8,34.7 192.6,37.6 207.9,41.0 224.3,44.6 226.7,49.7 230.2,54.7"/></svg><span class="pen" style="left: 6px; top: calc(100% + 6px)">Press REC and<br>play it in live</span><span class="pen" style="left: 440px; top: -62px">Tap the steps to<br>write a beat</span></div></div>
+  </div>
+  <div class="split rise">
+    <div class="words"><div class="kicker cat" style="--pc: #bd94fa"><img src="img/ui/cat_generator.png" alt="" style="width:18px;height:20px">Generators</div><h3>Give a machine a whole new voice</h3><p>13 sound boxes. Cable one into an instrument and it plays that sound instead: chiptune, acid, old tape, tavern strings and more.</p></div>
+    <div class="onbench"><div class="mach"><img src="img/gear/unison.png" alt="The SIDEQUEST generator playing"><i class="live" data-w="184" data-h="131" style="width:184px;height:131px;background-image:url(img/gear/unison_live.png)"></i><svg class="ring" viewBox="0 0 184 131" aria-hidden="true"><polyline points="150.5,85.1 165.4,88.7 170.7,93.6 170.8,98.6 166.2,103.5 160.0,108.4 146.4,112.6 127.5,115.5 105.5,116.3 83.7,117.2 62.3,115.8 40.8,114.1 26.4,109.9 16.5,105.3 3.6,100.7 8.8,95.3 6.9,89.8 19.3,85.1 33.6,80.8 52.6,77.5 75.3,76.1 98.8,75.3 120.5,77.7 140.6,80.1 161.3,82.9 170.8,88.1 177.2,93.4 179.7,98.8"/><polyline points="171.0,37.0 179.4,39.1 184.1,41.4 185.8,43.8 182.8,46.2 172.4,48.1 165.4,50.3 150.7,51.1 136.9,51.9 121.9,52.6 106.5,52.1 91.9,51.1 83.5,48.9 75.0,46.9 69.2,44.7 68.6,42.2 69.5,39.7 75.6,37.2 87.7,35.5 101.2,34.1 116.3,33.4 132.2,33.2 148.8,33.3 162.1,34.9 173.6,36.7 186.5,38.5 188.3,41.2 191.6,43.9"/></svg><span class="pen" style="left: 0; top: calc(100% + 4px)">Adjust your<br>sounds live</span><span class="pen" style="left: 300px; top: -62px">Fine tune it, or<br>pick a preset</span></div></div>
+  </div>
+  <div class="split rise">
+    <div class="words"><div class="kicker cat" style="--pc: #6bdbcc"><img src="img/ui/cat_modules.png" alt="" style="width:18px;height:18px">Modules</div><h3>Drop an effect on a cable</h3><p>20 effects: echo, reverb, tape, phaser, stutter and more. Chain up to three, and each one changes what comes after it.</p></div>
+    <div class="onbench"><div class="mach"><img src="img/gear/squash.png" alt="The SQUASH effect module working"><i class="live" data-w="140" data-h="140" style="width:140px;height:140px;background-image:url(img/gear/squash_live.png)"></i><svg class="ring" viewBox="0 0 140 140" aria-hidden="true"><polyline points="126.8,130.5 130.4,132.0 131.4,133.8 133.1,135.6 130.9,137.4 128.5,139.1 124.4,140.4 120.0,141.8 113.9,141.9 108.0,142.3 101.9,142.1 96.8,141.0 91.8,139.9 88.6,138.2 87.0,136.3 87.1,134.4 87.9,132.5 89.8,130.5 95.1,129.4 99.8,128.1 105.6,127.1 112.2,127.0 118.2,127.8 123.5,128.8 128.1,130.1 131.9,131.7 134.6,133.6 135.2,135.7"/></svg><span class="pen" style="left: 150px; top: calc(100% + 6px)">In line with instrument<br>cables, or on a send</span></div></div>
+  </div>
+</section>
 
-    <h2>Follow along</h2>
-    <p class="links">
-      <a class="btn" href="https://www.tiktok.com/@mdwsoft">TikTok</a>
-      <a class="btn" href="https://www.instagram.com/mdwsoft">Instagram</a>
-      <!-- Add when the channel exists: <a class="btn" href="https://www.youtube.com/@mdwsoft">YouTube</a> -->
-      <a class="btn" href="mailto:hello@mdwsoft.com">hello@mdwsoft.com</a>
-    </p>
-  </section>
+<!-- MORE OF WHAT IS IN THE BOX: six short cards, three across -->
+<section class="more" id="more">
+  
+  <div class="head rise"><div class="kicker">And there's more</div><h2>A lot fits on one desk</h2><p class="lede">Your voice, your keyboard and your own look. Then mix it, master it and keep the song.</p></div>
+  <div class="cards">
+    <div class="box cardx rise" style="--d: 0s"><div class="kicker">Start here</div><h3>No lessons needed</h3><p>Pick a key and every note fits. A built-in manual and a helper named Deck explain the rest.</p></div>
+    <div class="box cardx rise" style="--d: .06s"><div class="kicker">Your voice</div><h3>Sing into it</h3><p>Record with your mic, tune it, or run it through the vocoder and play your voice like a synth.</p></div>
+    <div class="box cardx rise" style="--d: .12s"><div class="kicker">Mixing</div><h3>See your mix</h3><p>Seven faders, plus tools that show which parts clash and where each one sits.</p></div>
+    <div class="box cardx rise" style="--d: .18s"><div class="kicker">Finishing</div><h3>Master it and keep it</h3><p>Make it loud and clean, then export the song as a WAV, with each part as its own file if you like.</p></div>
+    <div class="box cardx rise" style="--d: .24s"><div class="kicker">Your gear</div><h3>Plug in a keyboard</h3><p>A MIDI keyboard or pad controller plays any machine. The white keys always stay in key.</p></div>
+    <div class="box cardx rise" style="--d: .3s"><div class="kicker">Your desk</div><h3>Make it yours</h3><p>Light or dark, ten desk styles (six move to the beat), and stickers you earn and paste on.</p></div>
+  </div>
+  <div class="belt rise" style="--d: .2s" aria-label="Every machine in the game"><div class="run"><span class="bi"><img src="img/icons/drum.png" alt="CXM-8 Drum Machine"><span class="say">CXM-8 Drum Machine</span></span><span class="bi"><img src="img/icons/bass.png" alt="Corg-Key BX-2"><span class="say">Corg-Key BX-2</span></span><span class="bi"><img src="img/icons/lead.png" alt="Trolland LX-3"><span class="say">Trolland LX-3</span></span><span class="bi"><img src="img/icons/sampler.png" alt="AH FR:M Sampler"><span class="say">AH FR:M Sampler</span></span><span class="bi"><img src="img/icons/strings.png" alt="FauxCaster 102"><span class="say">FauxCaster 102</span></span><span class="bi"><img src="img/icons/pipe.png" alt="AeroPulse"><span class="say">AeroPulse</span></span><span class="bi"><img src="img/icons/mallets.png" alt="Vibratone 303"><span class="say">Vibratone 303</span></span><span class="bi"><img src="img/icons/soundMachine.png" alt="Cozy Scapes"><span class="say">Cozy Scapes</span></span><span class="bi"><img src="img/icons/miniDiscPlayer.png" alt="Minidisc Player"><span class="say">Minidisc Player</span></span><span class="bi"><img src="img/icons/vocoder.png" alt="SMB-V Vocoder"><span class="say">SMB-V Vocoder</span></span><span class="bi"><img src="img/icons/oscillator.png" alt="Euclid"><span class="say">Euclid</span></span><span class="bi"><img src="img/icons/operator.png" alt="Huygen"><span class="say">Huygen</span></span><span class="bi"><img src="img/icons/spectra.png" alt="Helmholtz"><span class="say">Helmholtz</span></span><span class="bi"><img src="img/icons/drumSynth.png" alt="Yahaha Drum Synth"><span class="say">Yahaha Drum Synth</span></span><span class="bi"><img src="img/icons/unison.png" alt="Sidequest"><span class="say">Sidequest</span></span><span class="bi"><img src="img/icons/chip.png" alt="Pocket Arcade"><span class="say">Pocket Arcade</span></span><span class="bi"><img src="img/icons/acid.png" alt="Lemon Drop"><span class="say">Lemon Drop</span></span><span class="bi"><img src="img/icons/vhs.png" alt="VHS Sunset"><span class="say">VHS Sunset</span></span><span class="bi"><img src="img/icons/drone.png" alt="Monolith"><span class="say">Monolith</span></span><span class="bi"><img src="img/icons/beepBoop.png" alt="BeepBoop"><span class="say">BeepBoop</span></span><span class="bi"><img src="img/icons/bard.png" alt="Bard"><span class="say">Bard</span></span><span class="bi"><img src="img/icons/bullFrog.png" alt="Bullfrog"><span class="say">Bullfrog</span></span><span class="bi"><img src="img/icons/mod_echo.png" alt="Echo"><span class="say">Echo</span></span><span class="bi"><img src="img/icons/mod_static.png" alt="Static"><span class="say">Static</span></span><span class="bi"><img src="img/icons/mod_space.png" alt="Space"><span class="say">Space</span></span><span class="bi"><img src="img/icons/mod_pump.png" alt="Pump"><span class="say">Pump</span></span><span class="bi"><img src="img/icons/mod_tone.png" alt="Tone"><span class="say">Tone</span></span><span class="bi"><img src="img/icons/mod_wobble.png" alt="Wobble"><span class="say">Wobble</span></span><span class="bi"><img src="img/icons/mod_phaser.png" alt="Phaser"><span class="say">Phaser</span></span><span class="bi"><img src="img/icons/mod_ferric.png" alt="Ferric"><span class="say">Ferric</span></span><span class="bi"><img src="img/icons/mod_wide.png" alt="Wide"><span class="say">Wide</span></span><span class="bi"><img src="img/icons/mod_follow.png" alt="Follow"><span class="say">Follow</span></span><span class="bi"><img src="img/icons/mod_stutter.png" alt="Stutter"><span class="say">Stutter</span></span><span class="bi"><img src="img/icons/mod_tape.png" alt="Cassette"><span class="say">Cassette</span></span><span class="bi"><img src="img/icons/mod_dice.png" alt="Dice"><span class="say">Dice</span></span><span class="bi"><img src="img/icons/mod_gravity.png" alt="Gravity"><span class="say">Gravity</span></span><span class="bi"><img src="img/icons/mod_canon.png" alt="Canon"><span class="say">Canon</span></span><span class="bi"><img src="img/icons/mod_punch.png" alt="Punch"><span class="say">Punch</span></span><span class="bi"><img src="img/icons/mod_trance.png" alt="Trance"><span class="say">Trance</span></span><span class="bi"><img src="img/icons/mod_vowel.png" alt="Vowel"><span class="say">Vowel</span></span><span class="bi"><img src="img/icons/mod_squash.png" alt="Squash"><span class="say">Squash</span></span><span class="bi"><img src="img/icons/mod_bloom.png" alt="Bloom"><span class="say">Bloom</span></span><span class="bi"><img src="img/icons/drum.png" aria-hidden="true" alt="CXM-8 Drum Machine"><span class="say">CXM-8 Drum Machine</span></span><span class="bi"><img src="img/icons/bass.png" aria-hidden="true" alt="Corg-Key BX-2"><span class="say">Corg-Key BX-2</span></span><span class="bi"><img src="img/icons/lead.png" aria-hidden="true" alt="Trolland LX-3"><span class="say">Trolland LX-3</span></span><span class="bi"><img src="img/icons/sampler.png" aria-hidden="true" alt="AH FR:M Sampler"><span class="say">AH FR:M Sampler</span></span><span class="bi"><img src="img/icons/strings.png" aria-hidden="true" alt="FauxCaster 102"><span class="say">FauxCaster 102</span></span><span class="bi"><img src="img/icons/pipe.png" aria-hidden="true" alt="AeroPulse"><span class="say">AeroPulse</span></span><span class="bi"><img src="img/icons/mallets.png" aria-hidden="true" alt="Vibratone 303"><span class="say">Vibratone 303</span></span><span class="bi"><img src="img/icons/soundMachine.png" aria-hidden="true" alt="Cozy Scapes"><span class="say">Cozy Scapes</span></span><span class="bi"><img src="img/icons/miniDiscPlayer.png" aria-hidden="true" alt="Minidisc Player"><span class="say">Minidisc Player</span></span><span class="bi"><img src="img/icons/vocoder.png" aria-hidden="true" alt="SMB-V Vocoder"><span class="say">SMB-V Vocoder</span></span><span class="bi"><img src="img/icons/oscillator.png" aria-hidden="true" alt="Euclid"><span class="say">Euclid</span></span><span class="bi"><img src="img/icons/operator.png" aria-hidden="true" alt="Huygen"><span class="say">Huygen</span></span><span class="bi"><img src="img/icons/spectra.png" aria-hidden="true" alt="Helmholtz"><span class="say">Helmholtz</span></span><span class="bi"><img src="img/icons/drumSynth.png" aria-hidden="true" alt="Yahaha Drum Synth"><span class="say">Yahaha Drum Synth</span></span><span class="bi"><img src="img/icons/unison.png" aria-hidden="true" alt="Sidequest"><span class="say">Sidequest</span></span><span class="bi"><img src="img/icons/chip.png" aria-hidden="true" alt="Pocket Arcade"><span class="say">Pocket Arcade</span></span><span class="bi"><img src="img/icons/acid.png" aria-hidden="true" alt="Lemon Drop"><span class="say">Lemon Drop</span></span><span class="bi"><img src="img/icons/vhs.png" aria-hidden="true" alt="VHS Sunset"><span class="say">VHS Sunset</span></span><span class="bi"><img src="img/icons/drone.png" aria-hidden="true" alt="Monolith"><span class="say">Monolith</span></span><span class="bi"><img src="img/icons/beepBoop.png" aria-hidden="true" alt="BeepBoop"><span class="say">BeepBoop</span></span><span class="bi"><img src="img/icons/bard.png" aria-hidden="true" alt="Bard"><span class="say">Bard</span></span><span class="bi"><img src="img/icons/bullFrog.png" aria-hidden="true" alt="Bullfrog"><span class="say">Bullfrog</span></span><span class="bi"><img src="img/icons/mod_echo.png" aria-hidden="true" alt="Echo"><span class="say">Echo</span></span><span class="bi"><img src="img/icons/mod_static.png" aria-hidden="true" alt="Static"><span class="say">Static</span></span><span class="bi"><img src="img/icons/mod_space.png" aria-hidden="true" alt="Space"><span class="say">Space</span></span><span class="bi"><img src="img/icons/mod_pump.png" aria-hidden="true" alt="Pump"><span class="say">Pump</span></span><span class="bi"><img src="img/icons/mod_tone.png" aria-hidden="true" alt="Tone"><span class="say">Tone</span></span><span class="bi"><img src="img/icons/mod_wobble.png" aria-hidden="true" alt="Wobble"><span class="say">Wobble</span></span><span class="bi"><img src="img/icons/mod_phaser.png" aria-hidden="true" alt="Phaser"><span class="say">Phaser</span></span><span class="bi"><img src="img/icons/mod_ferric.png" aria-hidden="true" alt="Ferric"><span class="say">Ferric</span></span><span class="bi"><img src="img/icons/mod_wide.png" aria-hidden="true" alt="Wide"><span class="say">Wide</span></span><span class="bi"><img src="img/icons/mod_follow.png" aria-hidden="true" alt="Follow"><span class="say">Follow</span></span><span class="bi"><img src="img/icons/mod_stutter.png" aria-hidden="true" alt="Stutter"><span class="say">Stutter</span></span><span class="bi"><img src="img/icons/mod_tape.png" aria-hidden="true" alt="Cassette"><span class="say">Cassette</span></span><span class="bi"><img src="img/icons/mod_dice.png" aria-hidden="true" alt="Dice"><span class="say">Dice</span></span><span class="bi"><img src="img/icons/mod_gravity.png" aria-hidden="true" alt="Gravity"><span class="say">Gravity</span></span><span class="bi"><img src="img/icons/mod_canon.png" aria-hidden="true" alt="Canon"><span class="say">Canon</span></span><span class="bi"><img src="img/icons/mod_punch.png" aria-hidden="true" alt="Punch"><span class="say">Punch</span></span><span class="bi"><img src="img/icons/mod_trance.png" aria-hidden="true" alt="Trance"><span class="say">Trance</span></span><span class="bi"><img src="img/icons/mod_vowel.png" aria-hidden="true" alt="Vowel"><span class="say">Vowel</span></span><span class="bi"><img src="img/icons/mod_squash.png" aria-hidden="true" alt="Squash"><span class="say">Squash</span></span><span class="bi"><img src="img/icons/mod_bloom.png" aria-hidden="true" alt="Bloom"><span class="say">Bloom</span></span></div></div>
+</section>
 
-  <div class="statusbar">Done.</div>
-</main>
+<!-- 4. PROOF: the song on this page was made in the game, and this plays it -->
+<section class="made" id="made">
+  <canvas id="viz"></canvas>
+  
+  <div class="split rise">
+    <div class="words"><div class="kicker">Made in the game</div><h3>These songs were made here</h3><p>Written, mixed and mastered in Metronome Desk Wizard, then exported as real audio files. Pick one to play it.</p><button class="hbtn viz" id="vizbtn">Workspace: Starfield</button></div>
+    <div class="win player">
+      <div class="cap"><span>Now playing</span></div>
+      <div class="body">
+        <div class="plist" id="plist"></div>
+        <div class="lcd"><span id="ptitle">Metronome Title Song</span><span id="ptime">0:00 / 2:48</span></div>
+        <div class="seek" id="pseek"><i id="pfill"></i></div>
+        <div class="row"><button class="hbtn gold" id="pplay">Play</button></div>
+      </div>
+    </div>
+  </div>
+</section>
 
-<footer>
-  <img src="img/studio.png" alt="Mellow Studios" width="246" height="130">
-  <p>&copy; 2026 Mellow Studios</p>
-</footer>
+<!-- 5. QUESTIONS -->
+<section class="faq" id="faq">
+  
+  <div class="head rise"><div class="kicker">Questions</div><h2>Before you ask</h2></div>
+  <div class="qs rise" style="--d: .1s">
+    <details class="box"><summary>Is it a game or music software?</summary><p>Both. It plays like a game: you pull machines onto a desk, patch them together with cables and press pads to see what happens. Underneath it is a full studio, with a sequencer, a mixer, effects, an arranger and a mastering screen. What comes out is a real, finished song.</p></details>
+    <details class="box"><summary>How is this different from other production software?</summary><p>Most production software opens on an empty timeline and a wall of menus. Here you start at a desk: pull out a machine, plug in a cable, press a pad, and it is already playing. Every note stays in key and the music never stops while you work, so you learn by trying things. It still does the whole job, from the first beat to a mastered song.</p></details>
+    <details class="box"><summary>Can I play if I've never made music?</summary><p>Yes. You pick a key and a scale, and every note you place fits, so nothing you try sounds wrong. A manual inside the game explains each machine in plain words, and a helper named Deck points you to the right page. You learn by playing with it.</p></details>
+    <details class="box"><summary>Is everything unlocked from the start?</summary><p>Yes. All 7 instruments, 13 sound boxes and 20 effects are on your desk from the first minute. There is nothing to grind for and no timers. Put out as many machines as you like and cable them up however you want.</p></details>
+    <details class="box"><summary>Can I record my own sounds?</summary><p>Yes. Record your voice or anything else with a mic in the Sample Lab, then trim it, tune it and add effects. Drop the result on a pad and play it like any other sound. You can also run your voice through the vocoder and play it like a synth.</p></details>
+    <details class="box"><summary>Does it work with a MIDI keyboard?</summary><p>Yes. Plug in a keyboard or pad controller and it plays whichever machine you pick. The white keys follow the song's key, so they always sound right, and how hard you hit a note changes how loud it plays. You never need one, though. The mouse and your computer keyboard do everything.</p></details>
+    <details class="box"><summary>Can I keep the songs I make?</summary><p>Yes. When a song is done you can master it and export it as a real audio file (WAV) that plays anywhere. You can also export each part as its own file, which is handy if you want to keep working on it in other music software.</p></details>
+    <details class="box"><summary>Can I work on more than one song?</summary><p>Yes. Every song is its own project, with its own desk, machines, sounds and arrangement. Save a project, start a new one and come back to any of them later, right where you left off.</p></details>
+    <details class="box"><summary>What does it run on?</summary><p>Windows and Mac, on Steam.</p></details>
+  </div>
+</section>
 
+<section class="end" id="get">
+  <div class="mid">
+    <div class="pile" id="pile"><img class="stk" src="img/stickers/x4/happyAccident.png" alt="" style="width:224px;height:228px;left:calc(1.0% - 112px);bottom:-53px;--r:19deg;--w:0.00s;z-index:3"><img class="stk" src="img/stickers/x4/tapeRolling.png" alt="" style="width:224px;height:152px;left:calc(5.9% - 112px);bottom:-44px;--r:-9deg;--w:0.03s;z-index:3"><img class="stk" src="img/stickers/x4/extendedPlay.png" alt="" style="width:180px;height:244px;left:calc(12.5% - 90px);bottom:-101px;--r:-18deg;--w:0.05s;z-index:3"><img class="stk" src="img/stickers/x4/effectiveLoop.png" alt="" style="width:124px;height:148px;left:calc(21.1% - 62px);bottom:-35px;--r:12deg;--w:0.08s;z-index:3"><img class="stk" src="img/stickers/x4/wideScreen.png" alt="" style="width:260px;height:264px;left:calc(27.3% - 130px);bottom:-96px;--r:8deg;--w:0.10s;z-index:3"><img class="stk" src="img/stickers/x4/stacked.png" alt="" style="width:196px;height:184px;left:calc(34.3% - 98px);bottom:-48px;--r:14deg;--w:0.12s;z-index:3"><img class="stk" src="img/stickers/x4/demBow.png" alt="" style="width:232px;height:264px;left:calc(39.6% - 116px);bottom:-52px;--r:-6deg;--w:0.15s;z-index:3"><img class="stk" src="img/stickers/x4/soundDesigner.png" alt="" style="width:176px;height:224px;left:calc(47.8% - 88px);bottom:-45px;--r:21deg;--w:0.18s;z-index:3"><img class="stk" src="img/stickers/x4/carryTune.png" alt="" style="width:212px;height:208px;left:calc(52.2% - 106px);bottom:-55px;--r:9deg;--w:0.20s;z-index:3"><img class="stk" src="img/stickers/x4/progression.png" alt="" style="width:148px;height:148px;left:calc(61.3% - 74px);bottom:-29px;--r:-12deg;--w:0.23s;z-index:3"><img class="stk" src="img/stickers/x4/fourFloor.png" alt="" style="width:232px;height:228px;left:calc(67.7% - 116px);bottom:-55px;--r:6deg;--w:0.25s;z-index:3"><img class="stk" src="img/stickers/x4/sceneTwo.png" alt="" style="width:164px;height:184px;left:calc(74.4% - 82px);bottom:-43px;--r:-22deg;--w:0.28s;z-index:3"><img class="stk" src="img/stickers/x4/neatFreak.png" alt="" style="width:216px;height:228px;left:calc(78.6% - 108px);bottom:-74px;--r:-19deg;--w:0.30s;z-index:3"><img class="stk" src="img/stickers/x4/swingTime.png" alt="" style="width:156px;height:184px;left:calc(85.1% - 78px);bottom:-47px;--r:-10deg;--w:0.33s;z-index:3"><img class="stk" src="img/stickers/x4/bender.png" alt="" style="width:180px;height:220px;left:calc(92.1% - 90px);bottom:-80px;--r:-7deg;--w:0.35s;z-index:3"><img class="stk" src="img/stickers/x4/sendIt.png" alt="" style="width:184px;height:128px;left:calc(99.0% - 92px);bottom:-46px;--r:-14deg;--w:0.38s;z-index:3"><img class="stk" src="img/stickers/x4/mixAndMatch.png" alt="" style="width:240px;height:220px;left:calc(3.5% - 120px);bottom:69px;--r:-17deg;--w:0.40s;z-index:2"><img class="stk" src="img/stickers/x4/itsAWrap.png" alt="" style="width:196px;height:144px;left:calc(7.9% - 98px);bottom:92px;--r:20deg;--w:0.43s;z-index:2"><img class="stk" src="img/stickers/x4/wubClub.png" alt="" style="width:248px;height:232px;left:calc(17.3% - 124px);bottom:48px;--r:-18deg;--w:0.45s;z-index:2"><img class="stk" src="img/stickers/x4/savedForLater.png" alt="" style="width:152px;height:152px;left:calc(29.7% - 76px);bottom:57px;--r:-19deg;--w:0.48s;z-index:2"><img class="stk" src="img/stickers/x4/oddOneOut.png" alt="" style="width:196px;height:248px;left:calc(34.4% - 98px);bottom:50px;--r:14deg;--w:0.50s;z-index:2"><img class="stk" src="img/stickers/x4/talkToMe.png" alt="" style="width:196px;height:172px;left:calc(44.5% - 98px);bottom:41px;--r:15deg;--w:0.53s;z-index:2"><img class="stk" src="img/stickers/x4/pedalBoard.png" alt="" style="width:260px;height:260px;left:calc(52.0% - 180px);bottom:86px;--r:-6deg;--w:0.55s;z-index:2"><img class="stk" src="img/stickers/x4/rollCall.png" alt="" style="width:168px;height:232px;left:calc(62.5% - 84px);bottom:71px;--r:21deg;--w:0.58s;z-index:2"><img class="stk" src="img/stickers/x4/upAndDown.png" alt="" style="width:220px;height:200px;left:calc(71.2% - 110px);bottom:85px;--r:-8deg;--w:0.60s;z-index:2"><img class="stk" src="img/stickers/x4/changes.png" alt="" style="width:128px;height:156px;left:calc(80.5% - 64px);bottom:50px;--r:-18deg;--w:0.62s;z-index:2"><img class="stk" src="img/stickers/x4/blender.png" alt="" style="width:164px;height:264px;left:calc(89.8% - 82px);bottom:91px;--r:10deg;--w:0.65s;z-index:2"><img class="stk" src="img/stickers/x4/helloWorld.png" alt="" style="width:220px;height:156px;left:calc(99.6% - 110px);bottom:46px;--r:6deg;--w:0.68s;z-index:2"><img class="stk" src="img/stickers/x4/gearHead.png" alt="" style="width:224px;height:204px;left:calc(-0.8% - 112px);bottom:133px;--r:12deg;--w:0.70s;z-index:1"><img class="stk" src="img/stickers/x4/newVoice.png" alt="" style="width:124px;height:156px;left:calc(19.5% - 62px);bottom:163px;--r:-17deg;--w:0.73s;z-index:1"><img class="stk" src="img/stickers/x4/ducked.png" alt="" style="width:216px;height:240px;left:calc(24.2% - 108px);bottom:187px;--r:10deg;--w:0.75s;z-index:1"><img class="stk" src="img/stickers/x4/pluggedIn.png" alt="" style="width:140px;height:172px;left:calc(47.5% - 70px);bottom:163px;--r:-8deg;--w:0.78s;z-index:1"><img class="stk" src="img/stickers/x4/chainGang.png" alt="" style="width:188px;height:224px;left:calc(55.9% - 94px);bottom:144px;--r:11deg;--w:0.80s;z-index:1"><img class="stk" src="img/stickers/x4/lightAndShade.png" alt="" style="width:180px;height:204px;left:calc(71.3% - 90px);bottom:161px;--r:17deg;--w:0.83s;z-index:1"><img class="stk" src="img/stickers/x4/acidTest.png" alt="" style="width:256px;height:256px;left:calc(79.5% - 128px);bottom:132px;--r:22deg;--w:0.85s;z-index:1"><img class="stk" src="img/stickers/x4/robotVoice.png" alt="" style="width:188px;height:168px;left:calc(93.0% - 94px);bottom:136px;--r:-13deg;--w:0.88s;z-index:1"></div>
+    <div class="win getwin rise">
+      <div class="cap"><span>Get the game</span></div>
+      <div class="body">
+        <h2>Coming soon</h2>
+        <p>For Windows and Mac.</p>
+        <a class="hbtn gold big steam" href="#">Wishlist on Steam</a>
+        <div class="links">
+          <a class="soc" href="https://www.tiktok.com/@mdwsoft" aria-label="TikTok"><svg viewBox="0 0 11 11" width="33" height="33" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><rect x="5" y="0" width="2" height="1"/><rect x="5" y="1" width="3" height="1"/><rect x="5" y="2" width="4" height="1"/><rect x="5" y="3" width="2" height="1"/><rect x="8" y="3" width="2" height="1"/><rect x="5" y="4" width="2" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="5" y="5" width="2" height="1"/><rect x="2" y="6" width="5" height="1"/><rect x="1" y="7" width="6" height="1"/><rect x="1" y="8" width="2" height="1"/><rect x="5" y="8" width="2" height="1"/><rect x="1" y="9" width="6" height="1"/><rect x="2" y="10" width="4" height="1"/></svg><span class="say">TikTok</span></a>
+          <a class="soc" href="https://www.instagram.com/mdwsoft" aria-label="Instagram"><svg viewBox="0 0 11 11" width="33" height="33" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><rect x="1" y="0" width="9" height="1"/><rect x="0" y="1" width="2" height="1"/><rect x="9" y="1" width="2" height="1"/><rect x="0" y="2" width="1" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="10" y="2" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="4" y="3" width="3" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="0" y="4" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="7" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="3" y="5" width="1" height="1"/><rect x="7" y="5" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/><rect x="0" y="6" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="7" y="6" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="0" y="7" width="1" height="1"/><rect x="4" y="7" width="3" height="1"/><rect x="10" y="7" width="1" height="1"/><rect x="0" y="8" width="1" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="0" y="9" width="2" height="1"/><rect x="9" y="9" width="2" height="1"/><rect x="1" y="10" width="9" height="1"/></svg><span class="say">Instagram</span></a>
+          <a class="soc" href="mailto:hello@mdwsoft.com" aria-label="Email"><svg viewBox="0 0 11 11" width="33" height="33" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><rect x="0" y="1" width="11" height="1"/><rect x="0" y="2" width="2" height="1"/><rect x="9" y="2" width="2" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="8" y="3" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="0" y="4" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="7" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="4" y="5" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/><rect x="0" y="6" width="1" height="1"/><rect x="5" y="6" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="0" y="7" width="1" height="1"/><rect x="10" y="7" width="1" height="1"/><rect x="0" y="8" width="1" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="0" y="9" width="11" height="1"/></svg><span class="say">Email</span></a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer class="stripes"><div class="mellow" role="img" aria-label="Mellow Studio"></div><span class="cr"><svg class="copy" viewBox="0 0 9 9" width="18" height="18" shape-rendering="crispEdges" fill="currentColor" role="img" aria-label="Copyright"><rect x="2" y="0" width="5" height="1"/><rect x="1" y="1" width="1" height="1"/><rect x="7" y="1" width="1" height="1"/><rect x="0" y="2" width="1" height="1"/><rect x="3" y="2" width="3" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="8" y="3" width="1" height="1"/><rect x="0" y="4" width="1" height="1"/><rect x="2" y="4" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="2" y="5" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/><rect x="0" y="6" width="1" height="1"/><rect x="3" y="6" width="3" height="1"/><rect x="8" y="6" width="1" height="1"/><rect x="1" y="7" width="1" height="1"/><rect x="7" y="7" width="1" height="1"/><rect x="2" y="8" width="5" height="1"/></svg> 2026 Mellow Studios</span></footer>
+</section>
+<div id="power"><i></i><i></i><b></b></div>
+<div id="crt"></div>
+<div id="hand"></div>
+<button id="deck" aria-label="Go back to top"><span class="say">Go back to top</span></button>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var root = document.documentElement, q = location.search;
+  if (q.indexOf('nocrt') >= 0) root.classList.add('nocrt');
+  if (q.indexOf('blueprint') >= 0) root.classList.add('blueprint');      // ?blueprint: the questions sit on Blueprint, not Cork
+  var only = /[?&]only=([a-z]+)(\d?)/.exec(q);          // a test switch: show one section alone
+  // THE SONGS, all made in the game. The first is the page's music; `bpm` 0 = tempo not known, so nothing pulses to it.
+  var SONGS = [{ name: 'Metronome Title Song', file: 'theme', bpm: 80, len: 168 },
+               { name: 'Cool Guy Walk', file: 'cool_guy_walk', bpm: 98, len: 128 }];
+  var song = 0, BEAT = 60 / 80;
+
+  // ---------- sound ----------
+  var soundOn = false, theme = null, cache = {};
+  function sfx(name, vol) {
+    if (!soundOn && name.indexOf('sting') < 0 && name !== 'tick' && name !== 'tock') return null;
+    var a = (cache[name] || (cache[name] = new Audio('audio/' + name + '.mp3'))).cloneNode();
+    a.volume = vol == null ? 1 : vol;
+    a.play().catch(function () {});
+    return a;
+  }
+  function fade(a, to, ms, then) {
+    if (!a) return;
+    var from = a.volume, t0 = performance.now();
+    (function step() {
+      var k = Math.min(1, (performance.now() - t0) / ms);
+      a.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+      if (k < 1) requestAnimationFrame(step); else if (then) then();
+    })();
+  }
+  function startTheme() {
+    if (!theme) { theme = new Audio('audio/' + SONGS[song].file + '.mp3'); theme.loop = true; }
+    theme.volume = 0;
+    theme.play().then(function () { fade(theme, 0.7, 1500); }).catch(function () {});
+  }
+  function setSound(on, quiet) {
+    soundOn = on;
+    try { localStorage.setItem('mdw_sound', on ? '1' : '0'); } catch (e) {}
+    if (quiet) return;
+    if (on) startTheme(); else if (theme) fade(theme, 0, 300, function () { theme.pause(); });
+  }
+  $('snd').addEventListener('click', function () { setSound(!(theme && !theme.paused)); });
+  document.addEventListener('mouseover', function (e) {
+    var b = e.target.closest && e.target.closest('.hbtn, .tab, .x, .song, .soc');
+    if (b && !b.contains(e.relatedTarget)) sfx('ui_hover', 0.5);
+  });
+  // the hand: drawn at the pointer, pressed while a button is down, and every press makes the game's click
+  var hand = $('hand');
+  if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    root.classList.add('hand');
+    document.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse') return; hand.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)'; hand.classList.add('seen'); });
+    document.addEventListener('mouseleave', function () { hand.classList.remove('seen'); });
+    document.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') hand.classList.add('press'); });
+    document.addEventListener('pointerup', function () { hand.classList.remove('press'); });
+    /* DRAG THE PAGE: a press on anything that is not a control grabs the page (the game's grab hand) and the drag scrolls it. */
+    var gy = null, gs = 0, gv = 0, gly = 0, glt = 0, coast = 0;
+    function glide() {                                    // a short coast after the drop: the speed fades by ~12% a frame
+      if (Math.abs(gv) < 0.02) { coast = 0; return; }
+      window.scrollTo({ top: window.scrollY - gv * 16, behavior: 'instant' });
+      gv *= 0.88; coast = requestAnimationFrame(glide);
+    }
+    function drop() {
+      if (gy === null) return;
+      gy = null; hand.classList.remove('grab');
+      if (performance.now() - glt > 80) gv = 0;           // held still before letting go: no coast
+      gv = Math.max(-2, Math.min(2, gv * 0.6));           // px per ms, starting at 60% of the hand's speed
+      if (gv) coast = requestAnimationFrame(glide);
+    }
+    document.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || document.body.classList.contains('locked')) return;
+      if (e.target.closest && e.target.closest('a, button, summary, input, .tab, .song, .x')) return;
+      cancelAnimationFrame(coast); gv = 0; gly = e.clientY; glt = performance.now();
+      gy = e.clientY; gs = window.scrollY; hand.classList.add('grab');
+    });
+    document.addEventListener('pointermove', function (e) {
+      if (gy === null) return;
+      if (!(e.buttons & 1)) { drop(); return; }
+      var now = performance.now(), dt = Math.max(now - glt, 1);
+      gv = gv * 0.6 + ((e.clientY - gly) / dt) * 0.4; gly = e.clientY; glt = now;
+      window.scrollTo({ top: gs - (e.clientY - gy), behavior: 'instant' });
+    });
+    ['pointerup', 'pointercancel', 'blur'].forEach(function (n) { window.addEventListener(n, drop); });
+    /* THE WHEEL EASES TOO: a mouse wheel's notch sets a target and the page settles onto it. A trackpad (small, already
+       smooth steps) and Ctrl + wheel (zoom) are left to the browser. */
+    var wt = 0, wy = 0, wraf = 0;
+    function wstep() {
+      var d = wt - wy;
+      if (Math.abs(d) < 0.5) { window.scrollTo({ top: wt, behavior: 'instant' }); wraf = 0; return; }
+      wy += d * 0.22; window.scrollTo({ top: wy, behavior: 'instant' }); wraf = requestAnimationFrame(wstep);
+    }
+    function wstop() { cancelAnimationFrame(wraf); wraf = 0; }
+    window.addEventListener('wheel', function (e) {
+      cancelAnimationFrame(coast); gv = 0;
+      if (e.ctrlKey || document.body.classList.contains('locked')) return;
+      var dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+      if (e.deltaMode === 0 && Math.abs(e.deltaY) < 50) { wstop(); return; }
+      e.preventDefault();
+      if (!wraf) { wy = window.scrollY; wt = wy; }
+      wt = Math.max(0, Math.min(document.documentElement.scrollHeight - window.innerHeight, wt + dy));
+      if (!wraf) wraf = requestAnimationFrame(wstep);
+    }, { passive: false });
+    document.addEventListener('pointerdown', wstop);
+    document.addEventListener('keydown', wstop);
+    // a browser's picture / link drag swallows the mouse-up and the moves: no drags on this page, and let go anyway
+    document.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    ['dragend', 'drop', 'blur', 'pointercancel'].forEach(function (n) { window.addEventListener(n, function () { hand.classList.remove('press'); }); });
+  }
+  document.addEventListener('pointerdown', function (e) { if (!(e.target.closest && e.target.closest('#deck'))) sfx('ui_click', 0.6); });
+
+  // ---------- the beat: a pulse that decays, read by the logo, the belts, Deck and the meter ----------
+  var bars = $('eq').children, lastBeat = -1, levels = [0, 0, 0, 0, 0];
+  (function tick() {
+    var playing = soundOn && theme && !theme.paused && theme.volume > 0.05, beats = playing && SONGS[song].bpm > 0;
+    var pulse = 0;
+    if (beats) {
+      var t = theme.currentTime / (60 / SONGS[song].bpm), n = Math.floor(t);
+      pulse = Math.pow(1 - (t - n), 3);
+      if (n !== lastBeat) { lastBeat = n; for (var i = 0; i < 5; i++) levels[i] = 0.35 + Math.random() * 0.65; }
+    }
+var lab = SONGS[song].name, live = !!(soundOn && theme && !theme.paused);
+    if ($('sndt').textContent !== lab) $('sndt').textContent = lab;
+    if ($('snd').classList.contains('playing') !== live) $('snd').classList.toggle('playing', live);
+    root.style.setProperty('--beat', pulse.toFixed(3));
+    for (var j = 0; j < 5; j++) bars[j].style.height = (playing ? Math.max(2, Math.round(levels[j] * (0.4 + 0.6 * pulse) * 7) * 2) : 2) + 'px';
+    requestAnimationFrame(tick);
+  })();
+
+  // ---------- the big Steam buttons' rainbow: the export bar's maths, one whole-pixel column at a time ----------
+  // A two-sine surface wobble, a hue that walks with x and with time, brighter at the leading edge. It sits
+  // full and drifts; hovering only brightens it and runs the colours faster.
+  (function () {
+    var list = [].map.call(document.querySelectorAll('.hbtn.steam'), function (b) {
+      var c = document.createElement('canvas'); b.appendChild(c);
+      var o = { b: b, c: c, g: c.getContext('2d'), fill: 1, hot: false, scroll: 0 };
+      b.addEventListener('mouseenter', function () { o.hot = true; });
+      b.addEventListener('mouseleave', function () { o.hot = false; });
+      return o;
+    });
+    function hsv(h, s, v) { var f = function (n) { var k = (n + h * 6) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))); }; return 'rgb(' + f(5) + ',' + f(3) + ',' + f(1) + ')'; }
+    var last = 0;
+    (function draw(now) {
+      requestAnimationFrame(draw);
+      if (now - last < 33) return;
+      var dt = Math.min(0.1, (now - last) / 1000), t = now / 1000; last = now;
+      list.forEach(function (o) {
+        var r = o.b.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || !r.width) return;
+        var u = parseFloat(getComputedStyle(o.b).borderLeftWidth) || 2;            // one art pixel, in screen px
+        var w = Math.max(2, Math.round(o.b.clientWidth / u)), h = Math.max(2, Math.round(o.b.clientHeight / u));
+        if (o.c.width !== w || o.c.height !== h) { o.c.width = w; o.c.height = h; }
+        o.fill = Math.min(1, o.fill + dt / 0.7);
+        o.scroll += dt * (o.hot ? 90 : 28);                                        // degrees of hue a second
+        var g = o.g, edge = o.fill * w + (Math.sin(t * 3.1) * 1.1 + Math.sin(t * 7.7) * 0.5) * (o.fill < 1 ? 1 : 0);
+        g.clearRect(0, 0, w, h);
+        for (var x = 0; x < w && x <= edge; x++) {
+          var w1 = Math.sin(x * 0.42 - t * 2.6) * 0.9 + Math.sin(x * 0.17 + t * 1.7) * 0.7;
+          var top = Math.max(0, Math.round(w1 * 0.5)), bot = h - Math.max(0, Math.round(-w1 * 0.5));
+          var near = o.fill < 1 ? 1 - Math.min(1, (edge - x) / 9) : 0;
+          g.fillStyle = hsv((((x * 0.006 - o.scroll / 360) % 1) + 1) % 1, 0.72, 0.58 + near * 0.18 + (o.hot ? 0.08 : 0));
+          g.fillRect(x, top, 1, Math.max(bot - top, 1));
+        }
+        if (o.fill < 1 && edge >= 1) { g.fillStyle = 'rgba(255,255,255,.42)'; g.fillRect(Math.max(Math.round(edge) - 1, 0), 0, 1, h); }
+      });
+    })(0);
+  })();
+
+  // ---------- the player: the page's own song, with a bar you can click along ----------
+  function mmss(t) { t = Math.floor(t || 0); return Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); }
+  $('pplay').addEventListener('click', function () { setSound(!(theme && !theme.paused)); });
+  $('pseek').addEventListener('click', function (e) {
+    if (!theme || !theme.duration) return;
+    var r = this.getBoundingClientRect(); theme.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * theme.duration;
+  });
+  // pick a song: it becomes the page's music, and plays at once
+  function pickSong(i) {
+    song = i;
+    var rows = $('plist').children;
+    for (var n = 0; n < rows.length; n++) rows[n].classList.toggle('on', n === i);
+    $('ptitle').textContent = SONGS[i].name;
+    if (theme) { theme.pause(); theme.src = 'audio/' + SONGS[i].file + '.mp3'; theme.currentTime = 0; }
+    setSound(true);
+  }
+  SONGS.forEach(function (sg, i) {
+    var b = document.createElement('button'); b.className = 'song' + (i === 0 ? ' on' : ''); b.textContent = (i + 1) + '. ' + sg.name;
+    b.addEventListener('click', function () { pickSong(i); });
+    $('plist').appendChild(b);
+  });
+  $('next').addEventListener('click', function () { pickSong((song + 1) % SONGS.length); });
+  setInterval(function () {
+    var on = theme && !theme.paused, d = theme && theme.duration ? theme.duration : SONGS[song].len;
+    $('pplay').textContent = on ? 'Pause' : 'Play';
+    $('ptime').textContent = mmss(theme ? theme.currentTime : 0) + ' / ' + mmss(d);
+    $('pfill').style.width = (theme ? theme.currentTime / d * 100 : 0) + '%';
+  }, 250);
+
+  // ---------- the dark section's background: the game's animated workspaces ----------
+  // A port of shaders/bench_grain.gdshader (modes 2..7), moving on the beat exactly as the bench does:
+  // `lurch` surges on each beat and coasts, `pulse` flashes on it. Colours are the game's own rows.
+  (function () {
+    var cv = $('viz'), gl = cv.getContext('webgl', { antialias: false });
+    if (!gl) return;
+    var WS = [['Starfield', 2, [0.04, 0.05, 0.10], [0.80, 0.85, 1.0]], ['Lava Lamp', 4, [0.12, 0.07, 0.16], [0.55, 0.22, 0.50]],
+              ['Ripples', 3, [0.07, 0.13, 0.16], [0.40, 0.62, 0.68]], ['Rain', 5, [0.08, 0.10, 0.14], [0.45, 0.58, 0.72]],
+              ['Scope', 6, [0.03, 0.08, 0.06], [0.20, 0.85, 0.45]], ['Dance Floor', 7, [0.08, 0.07, 0.10], [0.75, 0.30, 0.60]]];
+    var FS = [
+    'precision highp float;',
+    'uniform vec3 base_color; uniform vec3 grain_color; uniform int mode; uniform float beat_idx; uniform float beat_frac; uniform float accent; uniform float H; uniform float par;',
+    'const float period = 4096.0; const float grid = 32.0;',
+    'float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }',
+    'float ruled(vec2 w, float every, float thick){ vec2 m = mod(w, every); return (m.x < thick || m.y < thick) ? 1.0 : 0.0; }',
+    'float stars(vec2 world, float lurch, float pulse){ float v = 0.0;',
+    '  for (int layer = 0; layer < 2; layer++){',
+    '    float cs = (layer == 0) ? 30.0 : 46.0; float px = (layer == 0) ? 1.0 : 2.0; float sp = (layer == 0) ? 2.0 : 5.0;',
+    '    vec2 w = world + vec2(floor(lurch * sp), (layer == 0) ? floor(par * 0.25) : 0.0); vec2 cell = floor(w / cs); vec2 cm = mod(cell + float(layer) * 37.0, period); float h = hash(cm);',
+    '    if (h < 0.5){ vec2 slots = vec2(floor((cs - px * 5.0) / px)); vec2 pos = (floor(vec2(hash(cm + 11.3), hash(cm + 71.7)) * slots) + 2.0) * px;',
+    '      vec2 loc = floor((w - cell * cs - pos) / px); float mine = (mod(beat_idx + floor(h * 80.0), 4.0) < 0.5) ? pulse : 0.0;',
+    '      if (loc == vec2(0.0)) { v = max(v, 0.30 + h + 0.7 * mine); } else if (layer == 1 && abs(loc.x) + abs(loc.y) == 1.0) { v = max(v, 0.75 * mine); } } }',
+    '  return min(v, 1.0); }',
+    'float ripples(vec2 world){ float cs = 380.0; float reach = 96.0; vec2 p = floor(world / 2.0) * 2.0; vec2 home = floor(p / cs);',
+    '  float coast = 1.0 - beat_frac; float eased = 1.0 - coast * coast; float v = 0.0;',
+    '  for (int k = 0; k < 3; k++){ float born = mod(beat_idx - float(k) + 4096.0, 1024.0); float age = float(k) + eased; float radius = age * reach; float fade = 1.0 - age / 3.0; fade *= fade;',
+    '    for (int gy = -1; gy <= 1; gy++){ for (int gx = -1; gx <= 1; gx++){',
+    '      vec2 cell = home + vec2(float(gx), float(gy)); vec2 key = mod(cell, 512.0) + vec2(born * 7.0, born * 13.0);',
+    '      if (hash(key) > 0.45) { continue; }',
+    '      vec2 c = (cell + vec2(hash(key + 3.7), hash(key + 91.1))) * cs; float dist = length(p - c);',
+    '      if (abs(dist - radius) < 1.5) { v = max(v, 0.55 * fade); } else if (abs(dist - radius + 12.0) < 1.0 && radius > 14.0) { v = max(v, 0.22 * fade); } } } }',
+    '  return v; }',
+    'float vnoise(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);',
+    '  float a = hash(mod(i, period)); float b = hash(mod(i + vec2(1.0, 0.0), period)); float c = hash(mod(i + vec2(0.0, 1.0), period)); float e = hash(mod(i + vec2(1.0, 1.0), period));',
+    '  return mix(mix(a, b, f.x), mix(c, e, f.x), f.y); }',
+    'vec4 lava(vec2 world, float lurch, float pulse){ vec2 q = floor(world / 2.0) * 2.0 / 190.0; float t = lurch * 0.085;',
+    '  vec2 bend = vec2(vnoise(q * 0.8 + vec2(t * 0.55, 7.3)), vnoise(q * 0.8 + vec2(3.1, -t * 0.45))) - 0.5;',
+    '  float f = vnoise(q + bend * 2.4 + vec2(0.0, t)) * 0.68 + vnoise(q * 2.2 - bend * 1.4 + vec2(t * 0.6, 5.0)) * 0.32; f += 0.025 * pulse;',
+    '  float a = (f > 0.61) ? 0.55 : ((f > 0.54) ? 0.32 : ((f > 0.485) ? 0.14 : 0.0)); float lean = vnoise(q * 0.4 + vec2(11.0, t * 0.25));',
+    '  vec3 warm = grain_color * vec3(1.15, 0.92, 0.70) + vec3(0.07, 0.02, 0.0); vec3 cool = grain_color * vec3(0.72, 0.95, 1.18) + vec3(0.0, 0.03, 0.09);',
+    '  vec3 tint = (lean < 0.40) ? cool : ((lean > 0.60) ? warm : grain_color); return vec4(tint, a); }',
+    'float rain(vec2 world, float lurch){ float colw = 6.0; float col = floor(world.x / colw); float h = hash(vec2(mod(col, period), 3.0));',
+    '  if (h > 0.42 || mod(world.x, colw) >= 1.0) { return 0.0; }',
+    '  float speed = 70.0 + h * 260.0; float len = 150.0 + hash(vec2(mod(col, period), 9.0)) * 130.0; float y = floor(world.y - lurch * speed);',
+    '  float v = fract(y / len + hash(vec2(mod(col, period), 17.0))); return (v > 0.88) ? (v - 0.88) / 0.12 * 0.6 : 0.0; }',
+    'float scope(vec2 world, float lurch, float pulse){ float fine = ruled(world, grid, 1.0); float bold = ruled(world, grid * 4.0, 1.0);',
+    '  float sweep = fract((world.x - lurch * grid) / (grid * 16.0)); float band = pow(sweep, 6.0);',
+    '  float v = fine * (0.08 + 0.16 * pulse + 0.35 * band) + bold * (0.10 + 0.25 * pulse); return min(v + band * 0.05, 1.0); }',
+    'vec4 floor_tiles(vec2 world, float pulse){ float ts = 48.0; vec2 cell = floor(world / ts); vec2 m = mod(world, ts);',
+    '  if (m.x < 1.0 || m.y < 1.0) { return vec4(base_color * 0.6, 1.0); }',
+    '  vec2 cm = mod(cell, period); float h = hash(mod(cm + vec2(beat_idx * 17.0, beat_idx * 29.0), period));',
+    '  vec3 tint = (hash(cm + 5.5) < 0.5) ? grain_color : grain_color.gbr; float checker = mod(cell.x + cell.y, 2.0) * 0.04;',
+    '  float lit = (h < 0.24) ? 0.10 + 0.45 * pulse : 0.0; return vec4(tint, checker + lit); }',
+    'void main(){ vec2 world = vec2(floor(gl_FragCoord.x), floor(H - gl_FragCoord.y) + floor(par * 0.4));',
+    '  float coast = 1.0 - beat_frac; float lurch = beat_idx + 1.0 - coast * coast * coast; float pulse = coast * coast * coast * (0.6 + 0.4 * accent);',
+    '  float d = 0.0; vec3 ink = grain_color;',
+    '  if (mode == 2) { d = stars(world, lurch, pulse); } else if (mode == 3) { d = ripples(world); }',
+    '  else if (mode == 4) { vec4 wax = lava(world, lurch, pulse); ink = wax.rgb; d = wax.a; }',
+    '  else if (mode == 5) { d = rain(world, lurch); } else if (mode == 6) { d = scope(world, lurch, pulse); }',
+    '  else { vec4 t = floor_tiles(world, pulse); ink = t.rgb; d = t.a; }',
+    '  gl_FragColor = vec4(mix(base_color, ink, d), 1.0); }'].join('\n');
+    function sh(type, src) { var o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(o)); return null; } return o; }
+    var vs = sh(gl.VERTEX_SHADER, 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }'), fs = sh(gl.FRAGMENT_SHADER, FS);
+    if (!vs || !fs) return;
+    var pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr); gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    var U = {}; ['base_color', 'grain_color', 'mode', 'beat_idx', 'beat_frac', 'accent', 'H', 'par'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+    var ws = 0, seen = false, last = 0;
+    try { ws = Math.max(0, Math.min(WS.length - 1, +localStorage.getItem('mdw_ws2') || 0)); } catch (e) {}
+    function label() { $('vizbtn').textContent = 'Workspace: ' + WS[ws][0]; $('made').style.background = 'rgb(' + WS[ws][2].map(function (v) { return Math.round(v * 255); }).join(',') + ')'; }
+    label();
+    $('vizbtn').addEventListener('click', function () { ws = (ws + 1) % WS.length; try { localStorage.setItem('mdw_ws2', ws); } catch (e) {} label(); });
+    new IntersectionObserver(function (es) { seen = es[0].isIntersecting; }).observe(cv);
+    (function draw(now) {
+      requestAnimationFrame(draw);
+      if (!seen || now - last < 33) return;              // only while on screen, 30 a second like the game's screens
+      last = now;
+      var w = Math.max(2, Math.round(cv.clientWidth / 2)), h = Math.max(2, Math.round(cv.clientHeight / 2));
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
+      // the beat: the playing song's when its tempo is known, else a quiet 80 a minute so it never stands still
+      var bpm = SONGS[song].bpm, live = soundOn && theme && !theme.paused && bpm > 0;
+      var beats = live ? theme.currentTime * bpm / 60 : now / 1000 * 80 / 60, bi = Math.floor(beats);
+      gl.uniform3fv(U.base_color, WS[ws][2]); gl.uniform3fv(U.grain_color, WS[ws][3]); gl.uniform1i(U.mode, WS[ws][1]);
+      gl.uniform1f(U.beat_idx, bi % 1024); gl.uniform1f(U.beat_frac, beats - bi); gl.uniform1f(U.accent, bi % 4 === 0 ? 1 : 0); gl.uniform1f(U.H, h);
+      // PARALLAX: the picture slides at 60% of the page's speed (the far stars at 35%), so it sits behind the window
+      gl.uniform1f(U.par, cv.getBoundingClientRect().top / 2);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    })(0);
+  })();
+
+  // ---------- the gate ----------
+  var gate = $('gate'), skipNow = null, began = 0;
+  function sleep(ms) { return new Promise(function (ok) { var id = setTimeout(done, ms); skipNow = done; function done() { clearTimeout(id); skipNow = null; ok(); } }); }
+  function playSprite(el, frames, ms, onFrame) {
+    var i = 0;
+    function draw() { el.style.backgroundPosition = (frames > 1 ? (i % frames) / (frames - 1) * 100 : 0) + '% 0'; if (onFrame) onFrame(i % frames); i++; }
+    draw();
+    return setInterval(draw, ms);
+  }
+  async function showCard(id, sprite, frames, ms, hold, sound, onFrame) {
+    var card = $(id), snd = sound && soundOn ? sfx(sound, 0.8) : null;
+    card.classList.add('on');
+    var timer = playSprite($(sprite), frames, ms, onFrame);
+    await sleep(hold);                                   // a click ends this early
+    card.classList.add('out');
+    fade(snd, 0, 500, function () { snd.pause(); });     // the card's sound releases, as it does in the game
+    await new Promise(function (ok) { setTimeout(ok, 400); });
+    clearInterval(timer);
+    card.classList.remove('on', 'out');
+  }
+  async function intro(withSound) {
+    setSound(withSound, true);
+    $('ask').style.display = 'none';
+    gate.classList.add('playing');
+    began = performance.now();
+    await showCard('card1', 'mellow', 6, 250, 2600, 'sting_a');
+    await showCard('card2', 'mdw', 8, 200, 3600, 'sting_b', function (f) { if (soundOn) { if (f === 2) sfx('tick', 0.9); if (f === 6) sfx('tock', 0.9); } });
+    openPage(withSound);
+  }
+  // THE MONITOR TURNING ON, as in the game (src/ui/screen_power.gd, read backwards): a dot at the centre, the dot
+  // stretches to a bright line, the line opens to the full picture. Same stage split, easing and length.
+  function powerOn() {
+    var pw = $('power'), top = pw.children[0], bot = pw.children[1], seam = pw.children[2];
+    var DUR = 530, SQUASH = 0.60, PINCH = 0.25, DOT = 0.15, THICK = 3, DOT_W = 42, t0 = performance.now();
+    pw.style.display = 'block';
+    (function step(now) {
+      var t = Math.min(1, (now - t0) / DUR), pcol = 1 - Math.pow(t, 2.2);      // 1 = dark, 0 = picture
+      var W = innerWidth, H = innerHeight, mid = Math.round(H / 2);
+      if (pcol >= SQUASH + PINCH) {                    // the dot
+        var d = (pcol - SQUASH - PINCH) / DOT, w = DOT_W * (1 - d);
+        top.style.height = bot.style.height = '51%';
+        seam.style.cssText = 'left:' + Math.round(W / 2 - w / 2) + 'px;width:' + Math.round(w) + 'px;top:' + (mid - 1) + 'px;height:' + THICK + 'px;opacity:' + (1 - d);
+      } else if (pcol >= SQUASH) {                     // the line reaching out to both sides
+        var k = (pcol - SQUASH) / PINCH, lw = W + (DOT_W - W) * k;
+        top.style.height = bot.style.height = '51%';
+        seam.style.cssText = 'left:' + Math.round(W / 2 - lw / 2) + 'px;width:' + Math.round(lw) + 'px;top:' + (mid - 1) + 'px;height:' + THICK + 'px;opacity:1';
+      } else {                                          // the picture opening from the line
+        var q = pcol / SQUASH, bar = Math.round((H / 2) * q);
+        top.style.height = bot.style.height = bar + 'px';
+        seam.style.cssText = 'left:0;width:100%;top:' + bar + 'px;height:' + Math.max(0, H - bar * 2) + 'px;opacity:' + q * 0.85 + ';background:none;box-shadow:inset 0 ' + THICK + 'px 0 #e6fff2, inset 0 -' + THICK + 'px 0 #e6fff2';
+      }
+      if (t < 1) requestAnimationFrame(step); else pw.style.display = 'none';
+    })(t0);
+  }
+  function openPage(withSound) {
+    gate.classList.remove('playing');
+    gate.classList.add('gone');
+    document.body.classList.remove('locked');
+    powerOn();
+    if (withSound) startTheme();
+  }
+  gate.addEventListener('click', function (e) { if (skipNow && !e.target.closest('.ask') && performance.now() - began > 700) skipNow(); });
+  document.addEventListener('keydown', function () { if (skipNow) skipNow(); });
+  // drag the prompt by its title bar, as a window in the game
+  (function () {
+    var ask = $('ask'), cap = ask.querySelector('.cap'), ox = 0, oy = 0, sx = 0, sy = 0, held = false;
+    cap.addEventListener('pointerdown', function (e) { if (e.target.closest('.x')) return; held = true; sx = e.clientX - ox; sy = e.clientY - oy; cap.setPointerCapture(e.pointerId); });
+    cap.addEventListener('pointermove', function (e) { if (!held) return; ox = e.clientX - sx; oy = e.clientY - sy; ask.style.transform = 'translate(' + ox + 'px,' + oy + 'px)'; });
+    cap.addEventListener('pointerup', function () { held = false; });
+    cap.addEventListener('pointercancel', function () { held = false; });
+  })();
+  $('yes').addEventListener('click', function () { intro(true); });
+  $('no').addEventListener('click', function () { intro(false); });
+  $('no2').addEventListener('click', function () { intro(false); });
+
+  var saved = null;
+  try { saved = localStorage.getItem('mdw_sound'); } catch (e) {}
+  if (q.indexOf('skip') >= 0 || (saved !== null && q.indexOf('intro') < 0)) {
+    // a return visit: straight in. Sound needs one click before a browser allows it.
+    gate.classList.add('gone');
+    document.body.classList.remove('locked');
+    if (saved === '1') {
+      setSound(true, true);
+      var first = function (e) { document.removeEventListener('pointerdown', first); if (e.target.closest && e.target.closest('.snd')) return; if (soundOn && (!theme || theme.paused)) startTheme(); };
+      document.addEventListener('pointerdown', first);
+    }
+  }
+
+  // ---------- top bar goes solid once you leave the hero ----------
+  var bar = $('bar');
+  function onScroll() {
+  }
+  var tabs = [$('t0'), $('t1'), $('t2')], shots = $('stage').children, cur = -1;
+  var SAY = [['Workbench', 'Build a beat on your desk', 'Pull out machines, patch them together with real cables and tap notes into a grid. The music never stops while you work.'],
+             ['Recorder', 'Turn loops into a song', 'Lay your scenes on a timeline, add transitions, then master it and export a real audio file.'],
+             ['Sample Lab', 'Make your own sounds', 'Record your voice or chop up a Minidisc, then play the pieces on six pads.']];
+  function pick(i) {
+    if (i === cur) return;
+    cur = i;
+    for (var n = 0; n < 3; n++) { tabs[n].classList.toggle('on', n === i); shots[n].classList.toggle('on', n === i); }
+    $('vname').textContent = SAY[i][1]; $('vtext').textContent = SAY[i][2];
+  }
+  pick(0);
+  // the rooms change by themselves every few seconds; a click restarts the wait, and pointing at the box holds it
+  var ROOM_MS = 6000, roomTimer = null, roomHeld = false;
+  function armRooms() { clearTimeout(roomTimer); if (!roomHeld && !only) roomTimer = setTimeout(function () { pick((cur + 1) % 3); armRooms(); }, ROOM_MS); }
+  for (var n = 0; n < 3; n++) (function (n) { tabs[n].addEventListener('click', function () { pick(n); armRooms(); }); })(n);
+  $('rooms').addEventListener('mouseenter', function () { roomHeld = true; clearTimeout(roomTimer); });
+  $('rooms').addEventListener('mouseleave', function () { roomHeld = false; armRooms(); });
+  armRooms();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  new Image().src = 'img/cursor_grab.png';
+  new Image().src = 'img/cursor_click.png';            // loaded ahead, so the first press does not blink
+
+  // ---------- the sticker pile drops in when the last section arrives ----------
+  var pile = $('pile');
+  function pileIn() { var r = pile.getBoundingClientRect(); if (r.top < innerHeight + 40) { pile.classList.add('in'); removeEventListener('scroll', pileIn); } }
+  addEventListener('scroll', pileIn, { passive: true }); addEventListener('load', pileIn); setTimeout(pileIn, 300);
+
+  // ---------- Deck in the corner: his idle loop (4 frames, 250 ms, as in the game), up once you have scrolled ----------
+  var deck = $('deck'), df = 0;
+  setInterval(function () { df = (df + 1) % 4; deck.style.backgroundPosition = (-df * deck.offsetWidth) + 'px 0'; }, 250);
+  deck.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  window.addEventListener('scroll', function () { deck.classList.toggle('up', window.scrollY > window.innerHeight * 0.5); }, { passive: true });
+
+  // ---------- step into view, and count up ----------
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      e.target.classList.add('in');
+      io.unobserve(e.target);
+    });
+  }, { threshold: 0.15 });
+  document.querySelectorAll('.rise').forEach(function (el) { io.observe(el); });
+
+  // for checking one section without scrolling: ?skip&only=studio2 (studio1..3), gear or get
+  if (only) {
+    document.querySelectorAll('section').forEach(function (el) { if (el.id !== only[1]) el.style.display = 'none'; });
+    document.querySelectorAll('.rise').forEach(function (el) { el.classList.add('in'); });
+    deck.classList.add('up');
+    if (only[1] === 'studio') { pick(Math.max(0, (+only[2] || 1) - 1)); }
+    var st = document.createElement('style'); st.textContent = '* { transition: none !important; }'; document.head.appendChild(st);
+  }
+})();
+
+/* the machines' moving parts: one frame of each sheet every 50 ms, only while the tab is showing */
+(function () {
+  var lives = document.querySelectorAll('.live'), k = 0;
+  if (!lives.length) return;
+  setInterval(function () {
+    if (document.hidden) return;
+    k = (k + 1) % 80;
+    for (var i = 0; i < lives.length; i++) {
+      var el = lives[i];
+      el.style.backgroundPosition = (-(k % 10) * el.dataset.w) + 'px ' + (-Math.floor(k / 10) * el.dataset.h) + 'px';
+    }
+  }, 50);
+})();
+</script>
 </body>
 </html>
