@@ -40,7 +40,7 @@ button { font: inherit; color: inherit; }
 .px { image-rendering: pixelated; }
 
 /* THE HOUSE BUTTON (UIKit.draw_button): a flat fill, an outline 22% darker, pixel corners, capitals in m3x6 */
-.hbtn { display: inline-flex; align-items: center; gap: calc(var(--u) * 2); height: calc(var(--u) * 13); padding: 0 calc(var(--u) * 5) calc(var(--u) * 1);
+.hbtn { display: inline-flex; align-items: center; gap: calc(var(--u) * 2); height: calc(var(--u) * 13); padding: 0 calc(var(--u) * 5) calc(var(--u) * 1 + 4px);   /* + 4px: the text sat 2 px low (measured) */
     background: var(--btn); border: var(--u) solid var(--edge); color: var(--text); font: 48px/1 "m3x6", monospace; text-transform: uppercase; text-decoration: none; white-space: nowrap;
     clip-path: polygon(var(--u) 0, calc(100% - var(--u)) 0, calc(100% - var(--u)) var(--u), 100% var(--u), 100% calc(100% - var(--u)), calc(100% - var(--u)) calc(100% - var(--u)), calc(100% - var(--u)) 100%, var(--u) 100%, var(--u) calc(100% - var(--u)), 0 calc(100% - var(--u)), 0 var(--u), var(--u) var(--u)); }
 .hbtn:hover { background: #c3d1dc; }
@@ -84,7 +84,7 @@ html.nocrt #crt { display: none; }
 .ask h2 { font: 32px/0.8 "m5x7", monospace; color: #323943; }
 .ask p { font: 32px/1 "m3x6", monospace; color: #5d626a; margin-top: 2px; }
 .ask .row { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
-.ask .hbtn { font-size: 32px; }
+.ask .hbtn { font-size: 32px; padding-bottom: calc(var(--u) * 1 + 2px); }
 .card { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; }
 .card.on { display: flex; animation: cardin .5s steps(5, end); }
 .card.out { animation: cardout .4s steps(4, end) forwards; }
@@ -107,7 +107,7 @@ html.nocrt #crt { display: none; }
 .bar nav a { font: 32px/1 "m3x6", monospace; color: var(--dim); text-decoration: none; padding-bottom: 2px; }
 .bar nav a:hover { color: var(--text); }
 .bar .right { display: flex; align-items: center; gap: 6px; }
-.bar .hbtn { font-size: 32px; }
+.bar .hbtn { font-size: 32px; padding-bottom: calc(var(--u) * 1 + 2px); }
 .eq { display: flex; align-items: flex-end; gap: 2px; height: 14px; }
 .eq i { width: 2px; height: 2px; background: #14302f; }
 /* the top bar's little music player: play / pause, a screen with the meter and the song's name, next */
@@ -285,9 +285,12 @@ html.blueprint .faq, html.blueprint .end .mid { background-color: #1c2942; backg
 .belt:hover .run { animation-play-state: paused; }
 @keyframes belt { to { transform: translateX(-50%); } }
 .bi { position: relative; flex: none; padding: 0 14px; }
-.bi img { width: 96px; height: 96px; image-rendering: pixelated; filter: drop-shadow(3px 3px 0 rgba(40, 48, 62, .35)); }
+.bi img { width: 96px; height: 96px; image-rendering: pixelated; filter: drop-shadow(3px 3px 0 rgba(40, 48, 62, .35));
+    animation: wave 3s ease-in-out infinite alternate; animation-delay: calc(var(--ph, 0) * -6s); }
+/* THE BELT'S SLOW WAVE: each icon bobs, its phase set by its place (three waves across the 42, so the loop's seam matches). */
+@keyframes wave { from { transform: translateY(-12px); } to { transform: translateY(12px); } }
 .bi .say { bottom: 100px; z-index: 5; }
-@media (prefers-reduced-motion: reduce) { .belt .run { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .belt .run, .bi img { animation: none; } }
 .links { margin-top: 26px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 footer { border-top: var(--u) solid #000; padding: 22px 24px 28px; color: var(--dim); text-align: center; font: 32px/1 "m3x6", monospace; text-transform: uppercase; }
 .mellow { width: 246px; height: 130px; margin: 6px auto 10px; background: url("img/studio_ink_anim.png") 0 0 / 600% 100%; image-rendering: pixelated; animation: mellow 1.5s steps(6, end) infinite; }
@@ -420,7 +423,7 @@ footer img { width: 246px; height: 130px; margin: 6px auto 10px; }   /* the load
   <canvas id="viz"></canvas>
   
   <div class="split rise">
-    <div class="words"><div class="kicker">Made in the game</div><h3>These songs were made here</h3><p>Written, mixed and mastered in Metronome Desk Wizard, then exported as real audio files. Pick one to play it.</p><button class="hbtn viz" id="vizbtn">Workspace: Starfield</button></div>
+    <div class="words"><div class="kicker">Made in the game</div><h3>These songs were made here</h3><p>Written, mixed and mastered in Metronome Desk Wizard, then exported as real audio files. Pick one to play it.</p><button class="hbtn viz" id="vizbtn">Change workspace!</button></div>
     <div class="win player">
       <div class="cap"><span>Now playing</span></div>
       <div class="body">
@@ -738,7 +741,7 @@ var lab = SONGS[song].name, live = !!(soundOn && theme && !theme.paused);
     var U = {}; ['base_color', 'grain_color', 'mode', 'beat_idx', 'beat_frac', 'accent', 'H', 'par'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
     var ws = 0, seen = false, last = 0;
     try { ws = Math.max(0, Math.min(WS.length - 1, +localStorage.getItem('mdw_ws2') || 0)); } catch (e) {}
-    function label() { $('vizbtn').textContent = 'Workspace: ' + WS[ws][0]; $('made').style.background = 'rgb(' + WS[ws][2].map(function (v) { return Math.round(v * 255); }).join(',') + ')'; }
+    function label() { $('vizbtn').title = WS[ws][0]; $('made').style.background = 'rgb(' + WS[ws][2].map(function (v) { return Math.round(v * 255); }).join(',') + ')'; }
     label();
     $('vizbtn').addEventListener('click', function () { ws = (ws + 1) % WS.length; try { localStorage.setItem('mdw_ws2', ws); } catch (e) {} label(); });
     new IntersectionObserver(function (es) { seen = es[0].isIntersecting; }).observe(cv);
@@ -919,6 +922,8 @@ var lab = SONGS[song].name, live = !!(soundOn && theme && !theme.paused);
     }
   }, 50);
 })();
+
+(function () { var half = document.querySelectorAll('.belt .bi').length / 2; document.querySelectorAll('.belt .bi').forEach(function (b, i) { b.style.setProperty('--ph', ((i % half) / half * 3) % 1); }); })();
 </script>
 </body>
 </html>
